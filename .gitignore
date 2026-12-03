@@ -91,3 +91,6 @@ AGENTS.md
 
 # TypeDoc output
 docs/api/
+
+# Coverage
+coverage/

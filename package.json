@@ -54,7 +54,7 @@
     "typecheck": "tsc",
     "lint": "eslint src example --ext .js,.ts,.tsx",
     "lint:fix": "yarn lint --fix",
-    "format": "prettier --write README.md package.json \"docs/*.md\" \"src/**/*.{ts,tsx}\"",
+    "format": "prettier --write README.md package.json \"docs/*.md\" \"src/**/*.{ts,tsx}\" CONTRIBUTING.md \"example/src/**/*.{ts,tsx}\" \"example/*.{js,ts,tsx}\"",
     "test": "jest",
     "docs:api": "typedoc",
     "release": "release-it --only-version"
