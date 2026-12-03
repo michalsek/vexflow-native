@@ -28,7 +28,7 @@ function parseSize(size?: string | number): number {
     const match = size.trim().match(/^(\d+(?:\.\d+)?)(px|pt|em|%)?$/);
 
     if (match) {
-      const value = parseFloat(match?.[1] || '30');
+      const value = parseFloat(match[1] || '30');
       const unit = match[2] || 'pt';
 
       switch (unit) {
@@ -45,7 +45,7 @@ function parseSize(size?: string | number): number {
     }
   }
 
-  return 30; // Default font size in pixels
+  return 30; // Default font size in points
 }
 
 function parseWeight(weight?: string | number): FontWeight {
@@ -256,7 +256,7 @@ export default class FontManager {
 
     if (!typeface) {
       throw new Error(
-        `Failed to create SkFont. No matching typeface found for family "${family}" with weight "${resolvedWeight}" and slant "${slant}".`
+        `Failed to create SkFont. No matching typeface found for family "${family}" with weight "${FontWeight[resolvedWeight]}" and slant "${FontSlant[slant]}".`
       );
     }
 
