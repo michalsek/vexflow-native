@@ -158,10 +158,16 @@ jest.mock('vexflow', () => ({
     setConfigForLines = mockStaveSetConfigForLines.mockReturnThis();
     setContext = mockStaveSetContext.mockReturnThis();
     draw = mockStaveDraw.mockReturnThis();
+    noteStartX?: number;
     getNoteStartX = () =>
+      this.noteStartX ??
       (this.constructorArgs[0] as number) +
-      10 +
-      this.timeSignatureCount * MOCK_TIME_SIGNATURE_WIDTH;
+        10 +
+        this.timeSignatureCount * MOCK_TIME_SIGNATURE_WIDTH;
+    setNoteStartX = (x: number) => {
+      this.noteStartX = x;
+      return this;
+    };
     getNoteEndX = () =>
       (this.constructorArgs[0] as number) + (this.constructorArgs[2] as number);
     getTopLineTopY = () =>
@@ -1175,7 +1181,7 @@ describe('renderScore', () => {
 
   describe('staff groups with differing left modifiers', () => {
     /** Two-staff group where only the bottom staff shows a time signature,
-     * so the two staves have different note-start x values. */
+     * so the two staves have different begin-modifier widths. */
     const makeUnevenModifierFixture = () => {
       const item = { id: 'top-item-1', targetStaffId: undefined };
       const score: Score = {
@@ -1274,7 +1280,7 @@ describe('renderScore', () => {
       return { score, layoutPlan };
     };
 
-    it('emits one measures entry per rendered stave with its own note bounds', () => {
+    it('emits one measures entry per rendered stave with a shared note start', () => {
       const { score, layoutPlan } = makeUnevenModifierFixture();
 
       const itemsLayout = renderScore(
@@ -1292,7 +1298,7 @@ describe('renderScore', () => {
           systemIndex: 0,
           x: 24,
           width: 152,
-          staveNoteStartX: 34,
+          staveNoteStartX: 34 + MOCK_TIME_SIGNATURE_WIDTH,
           staveNoteEndX: 176,
           y: 24,
           height: 135,
@@ -1321,47 +1327,6 @@ describe('renderScore', () => {
           ),
         },
       ]);
-    });
-
-    it('formats voices against the stave with the largest note-start x', () => {
-      const { score, layoutPlan } = makeUnevenModifierFixture();
-
-      const itemsLayout = renderScore(
-        mockRecordingContext as never,
-        score,
-        layoutPlan,
-        TEST_OPTIONS
-      );
-
-      // The bottom stave carries the time signature and thus the largest
-      // note-start x — the justify width must come from its note area.
-      const bottomStave = mockStaveInstances[1]!;
-      expect(mockFormatterFormatToStave).toHaveBeenCalledTimes(1);
-      expect(mockFormatterFormatToStave).toHaveBeenCalledWith(
-        expect.anything(),
-        bottomStave
-      );
-
-      // The formatted note starts at/after the bottom stave's note-start x.
-      expect(itemsLayout.items['top-item-1']!.x).toBeGreaterThanOrEqual(
-        bottomStave.getNoteStartX()
-      );
-    });
-
-    it('keeps formatting against the first stave when note areas are equal', () => {
-      const { score, layoutPlan } = makeShowMeterFixture(undefined);
-
-      renderScore(
-        mockRecordingContext as never,
-        score,
-        layoutPlan,
-        TEST_OPTIONS
-      );
-
-      expect(mockFormatterFormatToStave).toHaveBeenCalledWith(
-        expect.anything(),
-        mockStaveInstances[0]
-      );
     });
   });
 });

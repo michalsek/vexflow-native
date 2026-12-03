@@ -175,7 +175,9 @@ Measure entry (`ScoreMeasureItemsLayout`):
 
 - `groupId`, `staffId`, `measureIndex`, `systemIndex`.
 - `x`, `width`: stave origin and width; `staveNoteStartX`/`staveNoteEndX`
-  bound the note area (after clef and meter).
+  bound the note area. Every stave of a group starts its notes after the
+  group's widest clef, key and time signature block, so same-tick notes line
+  up across staves.
 - `y`, `height`: the measure's system band (all staves of the group).
 - `staveLineTopY`/`staveLineBottomY`: top edge of the top line and bottom
   edge of the bottom line, spanning the full five-line geometry even when
