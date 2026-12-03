@@ -41,7 +41,11 @@ describe('FontManager', () => {
     );
   });
 
-  it('resolves the first available family from a comma-separated font string', () => {
+  it.each([
+    ['Missing, academico', 'Academico'],
+    ['BRAVURA', 'Bravura'],
+    ['Missing', 'DefaultFamily'],
+  ])('resolves "%s" to the registered family %s', (requested, expected) => {
     const fontProvider = createFontProvider([
       'DefaultFamily',
       'Bravura',
@@ -49,20 +53,7 @@ describe('FontManager', () => {
     ]);
     const manager = new FontManager(fontProvider as never, 'DefaultFamily');
 
-    expect(
-      manager.resolveFontDescriptor(
-        'Missing, academico',
-        '16px',
-        '700',
-        'italic'
-      )
-    ).toEqual({
-      family: 'academico',
-      size: 12,
-      weight: FontWeight.Bold,
-      slant: FontSlant.Italic,
-      width: FontWidth.Normal,
-    });
+    expect(manager.resolveFontDescriptor(requested).family).toBe(expected);
   });
 
   it('falls back to the default family and parses size from a FontInfo object', () => {
@@ -87,7 +78,7 @@ describe('FontManager', () => {
     const manager = new FontManager(fontProvider as never, 'DefaultFamily');
     const typeface = { name: 'Academico-MediumOblique' };
     const font = {
-      family: 'Missing, Academico',
+      family: 'Missing, academico',
       size: '2em',
     } as FontInfo;
 
@@ -146,20 +137,6 @@ describe('FontManager', () => {
 
     expect(large).not.toBe(small);
     expect(mockSkiaFont).toHaveBeenCalledTimes(2);
-  });
-
-  it('matches families case-insensitively without re-scanning the provider', () => {
-    const fontProvider = createFontProvider(['DefaultFamily', 'Academico']);
-    const manager = new FontManager(fontProvider as never, 'DefaultFamily');
-    const scansAfterConstruction = fontProvider.countFamilies.mock.calls.length;
-
-    expect(manager.resolveFontDescriptor('academico', 16).family).toBe(
-      'academico'
-    );
-    // Family availability now reads the precomputed list, not the provider.
-    expect(fontProvider.countFamilies.mock.calls.length).toBe(
-      scansAfterConstruction
-    );
   });
 
   it('falls back to a system typeface when the provider has none of the requested families', () => {

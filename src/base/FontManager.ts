@@ -7,10 +7,6 @@ import type {
   SkTypefaceFontProvider,
 } from 'react-native-skia';
 
-// import Logger, { LogCategory } from '../shared/Logger';
-
-// const Log = Logger.extend(LogCategory.FontManager);
-
 interface ResolvedFont {
   family: string;
   size: number;
@@ -93,7 +89,7 @@ export default class FontManager {
 
   private fontProvider: SkTypefaceFontProvider;
   private defaultFontName: string;
-  private familiesLower: string[];
+  private registeredFamilies: Record<string, string> = {};
   // Instances never cross runtimes; each runtime builds its own, so these
   // caches are runtime-local.
   private familyMatchCache: Record<string, string> = {};
@@ -118,11 +114,17 @@ export default class FontManager {
       );
     }
 
-    this.familiesLower = families.map((family) => family.toLowerCase());
+    for (const family of families) {
+      const key = family.toLowerCase();
+
+      if (this.registeredFamilies[key] == null) {
+        this.registeredFamilies[key] = family;
+      }
+    }
   }
 
-  private isFamilyAvailable(family: string): boolean {
-    return this.familiesLower.includes(family.toLowerCase());
+  private registeredFamily(family: string): string | undefined {
+    return this.registeredFamilies[family.toLowerCase()];
   }
 
   private getFamiliesFromFont(font: string | FontInfo): string[] {
@@ -151,8 +153,10 @@ export default class FontManager {
     let matched = this.defaultFontName;
 
     for (const family of families) {
-      if (this.isFamilyAvailable(family)) {
-        matched = family;
+      const registered = this.registeredFamily(family);
+
+      if (registered != null) {
+        matched = registered;
         break;
       }
     }
@@ -186,7 +190,7 @@ export default class FontManager {
     }
 
     for (const family of this.getFamiliesFromFont(font)) {
-      if (this.isFamilyAvailable(family)) {
+      if (this.registeredFamily(family) != null) {
         return null;
       }
       try {
