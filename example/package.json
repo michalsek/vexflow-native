@@ -33,6 +33,7 @@
   "private": true,
   "devDependencies": {
     "@testing-library/react-native": "^13.3.3",
+    "canvaskit-wasm": "0.41.1",
     "react-native-builder-bob": "^0.43.1",
     "react-native-monorepo-config": "^0.3.3",
     "react-test-renderer": "19.2.3"

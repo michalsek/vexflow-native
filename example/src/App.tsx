@@ -4,11 +4,12 @@ import {
   NavigationContainer,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { type PropsWithChildren } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { enableScreens } from 'react-native-screens';
 import { setVexflowNativeDebugEnabled } from 'vexflow-native';
 
+import { ErrorBoundary } from './components';
 import { useColorScheme } from './hooks/useColorScheme';
 import type { ExampleStackParamList } from './navigation/ExampleStackParamList';
 import { linking } from './navigation/linking';
@@ -33,6 +34,10 @@ setVexflowNativeDebugEnabled(__DEV__);
 
 const Stack = createNativeStackNavigator<ExampleStackParamList>();
 
+const screenLayout = ({ children }: PropsWithChildren) => (
+  <ErrorBoundary>{children}</ErrorBoundary>
+);
+
 const App: React.FC = () => {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -54,6 +59,7 @@ const App: React.FC = () => {
       <NavigationContainer theme={navigationTheme} linking={linking}>
         <Stack.Navigator
           initialRouteName="Main"
+          screenLayout={screenLayout}
           screenOptions={{
             contentStyle: {
               backgroundColor: isDark ? '#030712' : '#f9fafb',

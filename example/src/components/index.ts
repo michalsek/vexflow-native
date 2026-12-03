@@ -1,4 +1,5 @@
 export { DropDown } from './DropDown';
+export { default as ErrorBoundary } from './ErrorBoundary';
 export type { DropDownOption, DropDownProps } from './DropDown';
 
 export { Box, Column, Heading, Row, Screen, Spacer, Text } from './Layout';
