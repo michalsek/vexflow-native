@@ -45,22 +45,16 @@ export function applyFixedNoteSpacing(
   const multiplier = contexts.resolutionMultiplier || 1;
   const lastTick = lastTickKey / multiplier;
 
-  // Tick context x is relative to noteStartX + the stave's left note padding
-  // (see Tickable.getAbsoluteX), so the usable span ends at noteEndX. The
-  // padding is derived from Stave statics because the `Metrics` module is not
-  // re-exported by every vexflow build.
-  const stavePadding = Stave.defaultPadding - Stave.rightPadding;
-  const noteAreaWidth =
-    stave.getNoteEndX() - stave.getNoteStartX() - stavePadding;
+  const areaWidth = noteAreaWidth(stave);
   const firstLeft = contexts.map[contexts.list[0]!]!.getMetrics().totalLeftPx;
-  let span = noteAreaWidth - firstLeft;
+  let span = areaWidth - firstLeft;
 
   const lastContext = contexts.map[lastTickKey]!;
   const lastOverflow =
     firstLeft +
     (lastTick / totalTicks) * span +
     lastContext.getWidth() -
-    noteAreaWidth;
+    areaWidth;
 
   if (lastOverflow > 0) {
     span -= (lastOverflow * totalTicks) / lastTick;
@@ -75,4 +69,61 @@ export function applyFixedNoteSpacing(
       firstLeft + (tickKey / multiplier / totalTicks) * span
     );
   }
+}
+
+/**
+ * Compresses the tick contexts linearly, anchored at the first one, when
+ * VexFlow's minimum widths run any of them past the note area. The anchor
+ * keeps a centre-aligned rest's centre shift valid; beams post-format after
+ * this, so they and modifiers follow the final positions. Returns the
+ * applied factor, 1 when nothing moved.
+ */
+export function squeezeNoteSpacing(formatter: Formatter, stave: Stave) {
+  const contexts = formatter.getTickContexts();
+
+  if (!contexts) {
+    return 1;
+  }
+
+  const areaWidth = noteAreaWidth(stave);
+  const firstX = contexts.map[contexts.list[0]!]?.getX() ?? 0;
+  let scale = 1;
+
+  for (const tickKey of contexts.list) {
+    const context = contexts.map[tickKey]!;
+    const offset = context.getX() - firstX;
+
+    if (offset > 0) {
+      scale = Math.min(
+        scale,
+        (areaWidth - context.getWidth() - firstX) / offset
+      );
+    }
+  }
+
+  if (scale >= 1 || !(scale > 0)) {
+    return 1;
+  }
+
+  for (const tickKey of contexts.list) {
+    const context = contexts.map[tickKey]!;
+
+    context.setX(firstX + (context.getX() - firstX) * scale);
+  }
+
+  return scale;
+}
+
+/**
+ * Width a tick context x may span: x is relative to noteStartX + the stave's
+ * left note padding (see Tickable.getAbsoluteX), so the area ends at
+ * noteEndX. The padding is derived from Stave statics because the `Metrics`
+ * module is not re-exported by every vexflow build.
+ */
+function noteAreaWidth(stave: Stave) {
+  return (
+    stave.getNoteEndX() -
+    stave.getNoteStartX() -
+    (Stave.defaultPadding - Stave.rightPadding)
+  );
 }

@@ -136,6 +136,7 @@ jest.mock('vexflow', () => ({
   Formatter: class MockFormatter {
     joinVoices = mockFormatterJoinVoices;
     formatToStave = mockFormatterFormatToStave;
+    getTickContexts = () => undefined;
   },
   Stave: class MockStave {
     constructor(...constructorArgs: unknown[]) {
