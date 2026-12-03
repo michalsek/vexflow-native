@@ -19,7 +19,7 @@ const Heading: React.FC<HeadingProps> = ({
       testID={testID}
       style={[
         styles.base,
-        { color: isDark ? '#f9fafb' : '#111827' },
+        isDark ? styles.dark : styles.light,
         getHeadingStyle(level),
         style,
       ]}
@@ -32,6 +32,12 @@ const Heading: React.FC<HeadingProps> = ({
 const styles = StyleSheet.create({
   base: {
     fontWeight: '700',
+  },
+  light: {
+    color: '#111827',
+  },
+  dark: {
+    color: '#f9fafb',
   },
 });
 

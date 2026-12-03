@@ -6,21 +6,18 @@ import { getBodyTextColor } from './utils';
 
 // Renders themed body text for layout usage.
 const BodyText: React.FC<BodyTextProps> = ({
-  children,
   variant = 'default',
   style,
-  testID,
+  ...textProps
 }) => {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
 
   return (
     <Text
-      testID={testID}
+      {...textProps}
       style={[styles.text, { color: getBodyTextColor(variant, isDark) }, style]}
-    >
-      {children}
-    </Text>
+    />
   );
 };
 
