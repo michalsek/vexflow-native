@@ -156,11 +156,9 @@ function loadScoreRendererModule() {
     renderVexflowRecordingCommands: mockRenderVexflowRecordingCommands,
   }));
 
-  const mockReplayFontManagerInstance = { kind: 'replay-font-manager' };
-  const mockFontManagerClass = jest.fn(() => mockReplayFontManagerInstance);
   jest.doMock('../../base/FontManager', () => ({
     __esModule: true,
-    default: mockFontManagerClass,
+    default: jest.fn(),
   }));
 
   jest.doMock('../useScoreRecording', () => ({
@@ -203,7 +201,6 @@ function loadScoreRendererModule() {
     mockFinishRecordingAsPicture: pictureRecorder.finishRecordingAsPicture,
     mockPictureRecorder: Skia.PictureRecorder,
     mockRenderVexflowRecordingCommands,
-    mockReplayFontManagerInstance,
     mockSetViewportSize,
     mockStartMapper,
     mockUseAnimatedReaction,

@@ -28,8 +28,6 @@ export const Group = 'Group';
 export const Picture = 'Picture';
 export const RoundedRect = 'RoundedRect';
 
-export const useCanvasRef = () => ({ current: null });
-
 export const useCanvasSize = jest.fn(() => ({
   size: { width: 0, height: 0 },
   onLayout: jest.fn(),

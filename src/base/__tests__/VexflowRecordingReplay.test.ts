@@ -85,7 +85,7 @@ afterEach(() => {
 });
 
 describe('renderVexflowRecordingCommands', () => {
-  it('replays recording commands onto a real Skia canvas', () => {
+  it('replays recording commands onto a Skia canvas stub', () => {
     const module = loadReplayModule();
     const canvas = createCanvas();
     const commands = [

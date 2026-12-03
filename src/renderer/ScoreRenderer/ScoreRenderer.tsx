@@ -1,6 +1,6 @@
 import type React from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, Group, Picture, Skia, useCanvasRef } from 'react-native-skia';
+import { Canvas, Group, Picture, Skia } from 'react-native-skia';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useDerivedValue } from 'react-native-reanimated';
@@ -66,7 +66,6 @@ const ScoreRenderer: React.FC<ScoreRendererProps> = ({
 
   const effectiveRendererType = rendererType ?? 'document';
 
-  const canvasRef = useCanvasRef();
   const [viewportSize, setViewportSize] = useState<RendererSize>(EMPTY_SIZE);
 
   const handleLayout = useCallback((event: LayoutChangeEvent) => {
@@ -249,7 +248,7 @@ const ScoreRenderer: React.FC<ScoreRendererProps> = ({
           style={[styles.gestureSurface, backgroundStyle]}
           onLayout={handleLayout}
         >
-          <Canvas style={canvasStyle} ref={canvasRef}>
+          <Canvas style={canvasStyle}>
             <Group clip={viewportClip}>
               <Group transform={pictureTransform}>
                 {picture ? <Picture picture={picture} /> : null}
