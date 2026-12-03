@@ -173,6 +173,7 @@ function applyAttributes(
 
     const mappedClef = mapClef(clef);
     staff.defaultClef ??= mappedClef;
+    staff.clef = mappedClef;
     measures[staffIndex]!.state = {
       ...measures[staffIndex]!.state,
       clef: mappedClef,
@@ -219,7 +220,7 @@ function parseNote(
     const graceVoiceName = childText(note, 'voice');
 
     if (graceVoiceName) {
-      collectGraceNote(note, graceVoiceName, state);
+      collectGraceNote(note, graceVoiceName, targetStaff.clef, state);
     }
 
     return currentPosition;
@@ -236,7 +237,13 @@ function parseNote(
   );
   const voice = cursor.voice;
   const isChordTone = hasChild(note, 'chord');
-  const item = createVoiceItem(note, voice, isChordTone, state);
+  const item = createVoiceItem(
+    note,
+    voice,
+    isChordTone,
+    targetStaff.clef,
+    state
+  );
   const ownerStaff = staves[cursor.ownerStaffIndex];
   const noteDuration = isChordTone ? 0 : requiredNumberText(note, 'duration');
 
@@ -263,7 +270,7 @@ function parseNote(
 
   attachPendingGraceNotes(itemId, voiceName, state);
   applyNoteAttachments(note, itemId, staffNumber, voice.id, state, pitchIndex);
-  applyTies(note, itemId, voiceName, state);
+  applyTies(note, item, itemId, voiceName, state);
 
   if (isChordTone) {
     return currentPosition;

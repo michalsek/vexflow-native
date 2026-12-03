@@ -1,4 +1,5 @@
 import type {
+  Clef,
   DynamicAttachment,
   GraceNote,
   Measure,
@@ -21,6 +22,8 @@ export type StaffBuild = {
   name?: string;
   order: number;
   defaultClef?: Staff['defaultClef'];
+  /** Clef in effect at the parse position; places `<unpitched>` notes. */
+  clef: Clef;
   lines?: StaffLines;
   measures: Measure[];
 };

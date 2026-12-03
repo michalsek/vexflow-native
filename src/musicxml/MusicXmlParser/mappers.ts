@@ -145,17 +145,50 @@ export function mapDurationType(type: string): NoteLength {
 }
 
 export function mapPitch(pitch: XmlElement, accidental?: string): Pitch {
-  const step = requiredChildText(pitch, 'step');
+  return {
+    ...mapStaffPosition(pitch, 'step', 'octave'),
+    accidental: mapAccidental(childText(pitch, 'alter'), accidental),
+  };
+}
+
+/** Pitch on the middle staff line under each clef (VexFlow line positions). */
+const MIDDLE_LINE_PITCHES: Record<Clef, Pitch> = {
+  'treble': { step: 'B', octave: 4 },
+  'bass': { step: 'D', octave: 3 },
+  'alto': { step: 'C', octave: 4 },
+  'tenor': { step: 'A', octave: 3 },
+  'soprano': { step: 'G', octave: 4 },
+  'mezzo-soprano': { step: 'E', octave: 4 },
+  'baritone-c': { step: 'F', octave: 3 },
+  'baritone-f': { step: 'F', octave: 3 },
+  'subbass': { step: 'B', octave: 2 },
+  'french': { step: 'D', octave: 5 },
+  'percussion': { step: 'B', octave: 4 },
+  'tab': { step: 'B', octave: 4 },
+};
+
+/**
+ * `<display-step>`/`<display-octave>` place the note under `clef`; without
+ * them it sits on the middle line.
+ */
+export function mapUnpitched(unpitched: XmlElement, clef: Clef): Pitch {
+  return hasChild(unpitched, 'display-step')
+    ? mapStaffPosition(unpitched, 'display-step', 'display-octave')
+    : { ...MIDDLE_LINE_PITCHES[clef] };
+}
+
+function mapStaffPosition(
+  element: XmlElement,
+  stepName: string,
+  octaveName: string
+): Pitch {
+  const step = requiredChildText(element, stepName);
 
   if (!isStep(step)) {
     throw new MusicXmlParseError(`Unsupported pitch step "${step}"`);
   }
 
-  return {
-    step,
-    octave: Number(requiredChildText(pitch, 'octave')),
-    accidental: mapAccidental(childText(pitch, 'alter'), accidental),
-  };
+  return { step, octave: Number(requiredChildText(element, octaveName)) };
 }
 
 const NOTEHEADS: Record<string, Notehead> = {

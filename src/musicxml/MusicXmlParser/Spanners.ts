@@ -1,6 +1,6 @@
-import type { Pitch, TupletGroup } from '../../state';
+import type { Pitch, TupletGroup, VoiceItem } from '../../state';
 import type { ParserState } from './InternalTypes';
-import { articulationsFromNotations, mapPitch } from './mappers';
+import { articulationsFromNotations } from './mappers';
 import { MusicXmlParseError } from './types';
 import {
   attr,
@@ -88,13 +88,13 @@ export function applyNoteAttachments(
  */
 export function applyTies(
   note: XmlElement,
+  item: VoiceItem,
   itemId: string,
   voiceName: string,
   state: ParserState
 ) {
-  const pitch = optionalChild(note, 'pitch');
   const tieKey = `${voiceName}:${
-    pitch ? pitchKey(mapPitch(pitch, childText(note, 'accidental'))) : 'rest'
+    item.type === 'note' ? pitchKey(item.pitch) : 'rest'
   }`;
 
   childrenNamed(note, 'tie').forEach((tie) => {

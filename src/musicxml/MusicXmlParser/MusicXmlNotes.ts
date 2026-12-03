@@ -1,5 +1,6 @@
 import type {
   Chord,
+  Clef,
   DurationValue,
   Pitch,
   Voice,
@@ -11,6 +12,7 @@ import {
   mapNotehead,
   mapPitch,
   mapStemDirection,
+  mapUnpitched,
 } from './mappers';
 import { inferDurationType } from './MusicXmlTiming';
 import { MusicXmlParseError } from './types';
@@ -30,6 +32,7 @@ export function createVoiceItem(
   note: XmlElement,
   voice: Voice,
   isChordTone: boolean,
+  clef: Clef,
   state: ParserState
 ): VoiceItem {
   const duration = parseDuration(note, state);
@@ -51,7 +54,7 @@ export function createVoiceItem(
   return {
     id: '',
     type: 'note',
-    pitch: parsePitch(note),
+    pitch: parsePitch(note, clef),
     duration,
     voiceId: voice.id,
     stemDirection: mapStemDirection(childText(note, 'stem')),
@@ -75,11 +78,19 @@ function parseDuration(note: XmlElement, state: ParserState): DurationValue {
   };
 }
 
-function parsePitch(note: XmlElement): Pitch {
-  const pitch = mapPitch(
-    firstChild(note, 'pitch'),
-    childText(note, 'accidental')
-  );
+function parsePitch(note: XmlElement, clef: Clef): Pitch {
+  const pitched = optionalChild(note, 'pitch');
+  const unpitched = optionalChild(note, 'unpitched');
+  const pitch = pitched
+    ? mapPitch(pitched, childText(note, 'accidental'))
+    : unpitched && mapUnpitched(unpitched, clef);
+
+  if (!pitch) {
+    throw new MusicXmlParseError('Missing <pitch> or <unpitched>', {
+      path: note.name,
+    });
+  }
+
   const notehead = optionalChild(note, 'notehead');
   const shape = notehead && mapNotehead(textOf(notehead));
 
@@ -101,6 +112,7 @@ function parsePitch(note: XmlElement): Pitch {
 export function collectGraceNote(
   note: XmlElement,
   voiceName: string,
+  clef: Clef,
   state: ParserState
 ) {
   if (hasChild(note, 'chord')) {
@@ -108,7 +120,7 @@ export function collectGraceNote(
   }
 
   const graceNote = {
-    pitch: parsePitch(note),
+    pitch: parsePitch(note, clef),
     duration: parseDuration(note, state),
   };
   const pending = state.pendingGraceNotes.get(voiceName);

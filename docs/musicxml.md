@@ -27,6 +27,13 @@ element).
   `triangle`, `inverted triangle`, `slash` → `pitch.notehead` (other shapes
   draw a normal notehead, `filled` is ignored), `parentheses="yes"` →
   `pitch.parenthesized`.
+- **Unpitched notes**: `<unpitched>` `<display-step>`/`<display-octave>` →
+  `pitch.step`/`pitch.octave` (no accidental), the staff position under the
+  current clef; without them the note sits on the middle line (B4 under a
+  `percussion` or treble clef, so on the line of a 1-line staff). Noteheads,
+  parentheses, chords, ties and grace notes work as for pitched notes, with
+  chord tones at distinct display positions. The `<instrument>` id is
+  ignored.
 - **Rests**: `<rest>` → visible rest, `print-object="no"` → hidden.
 - **Timing**: `<backup>` and `<forward>`; gaps inside a voice are filled with
   `spacer` rests, and a voice whose gap has no note-length decomposition
@@ -56,9 +63,8 @@ element).
 - `score-timewise` documents, any other measure child (`<harmony>`,
   `<figured-bass>`, …), unknown articulations, clefs, barlines, key modes,
   stem values and more than three dots throw `MusicXmlParseError`.
-- `<unpitched>` notes are not supported: a note without `<pitch>` throws
-  `Missing <pitch> at note`. Percussion scores need pitched notes (a
-  `percussion` clef with `<pitch>` positions).
 - `<note>` without `<staff>` or `<voice>` throws (`Missing <staff> at note`
   / `Missing <voice> at note`); grace notes without `<voice>` are dropped.
+- A `<note>` with none of `<pitch>`, `<unpitched>` and `<rest>` throws
+  `Missing <pitch> or <unpitched> at note`.
 - Ties and slurs: see [ties and slurs](state.md#structure).
