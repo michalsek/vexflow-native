@@ -19,46 +19,56 @@ const RESOLVED_STATE = {
 };
 
 describe('resolveMeasureModifiers', () => {
+  const HIDE = { showClef: false, showKeySignature: false };
+  const SHOW = { showClef: true, showKeySignature: true };
+
   it.each([
-    [{}, 0, [true, false, false, 'single', 'single']],
-    [{}, 1, [false, false, false, 'single', 'single']],
+    ['score start', {}, 0, false, [true, false, true, 'single', 'single']],
+    ['system start', {}, 3, true, [true, false, true, 'single', 'single']],
+    ['mid-system', {}, 3, false, [false, false, false, 'single', 'single']],
     [
+      'hidden system start',
+      { leftModifiers: HIDE },
+      3,
+      true,
+      [false, false, false, 'single', 'single'],
+    ],
+    [
+      'shown mid-system',
+      { leftModifiers: SHOW },
+      3,
+      false,
+      [true, false, true, 'single', 'single'],
+    ],
+    [
+      'explicit meter and barlines',
       {
         leftModifiers: {
-          showClef: false,
           showMeter: true,
-          showKeySignature: true,
           startBarline: 'repeat-begin' as const,
         },
         rightModifiers: { endBarline: 'final' as const },
       },
-      0,
-      [false, true, true, 'repeat-begin', 'final'],
+      1,
+      false,
+      [false, true, false, 'repeat-begin', 'final'],
     ],
-    [
-      { leftModifiers: { showClef: true } },
-      3,
-      [true, false, false, 'single', 'single'],
-    ],
-  ])('resolves %j at index %i', (measure, measureIndex, expected) => {
-    const resolved = resolveMeasureModifiers(measure, measureIndex);
-
-    expect([
-      resolved.showClef,
-      resolved.showMeter,
-      resolved.showKeySignature,
-      resolved.startBarline,
-      resolved.endBarline,
-    ]).toEqual(expected);
-  });
-
-  it.each([
-    [{}, true],
-    [{ leftModifiers: { showClef: false } }, false],
   ])(
-    'resolves the clef of %j at a system start with a clef',
-    (measure, showClef) => {
-      expect(resolveMeasureModifiers(measure, 3, true).showClef).toBe(showClef);
+    'resolves the %s',
+    (_name, measure, measureIndex, repeatsSystemStart, expected) => {
+      const resolved = resolveMeasureModifiers(
+        measure,
+        measureIndex,
+        repeatsSystemStart
+      );
+
+      expect([
+        resolved.showClef,
+        resolved.showMeter,
+        resolved.showKeySignature,
+        resolved.startBarline,
+        resolved.endBarline,
+      ]).toEqual(expected);
     }
   );
 });

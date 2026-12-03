@@ -13,7 +13,7 @@ export const spacing: ScoreSpacing = {
   uniformSystemPitch: false,
   firstSystemIndent: 0,
   lastSystemFill: 'justify',
-  clefOnEachSystem: false,
+  clefOnEachSystem: true,
 };
 
 export const renderOptions: RenderOptions = {

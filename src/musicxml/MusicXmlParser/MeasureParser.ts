@@ -178,8 +178,8 @@ function applyAttributes(
       };
       measure.leftModifiers = {
         ...measure.leftModifiers,
-        showKeySignature: Boolean(measureState.keySignature),
-        showMeter: Boolean(measureState.meter),
+        ...(measureState.keySignature && { showKeySignature: true }),
+        ...(measureState.meter && { showMeter: true }),
       };
     });
   }

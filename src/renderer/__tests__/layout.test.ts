@@ -628,7 +628,7 @@ describe('layoutScore page spacing options', () => {
     rendererType: 'document' | 'documentEven',
     availableWidth: number,
     pageSpacing: Partial<ScoreOptions['spacing']>,
-    systemStartClefWidth?: number
+    systemStartModifierWidth?: number
   ) {
     const score = makePianoScore([1, 1, 1, 1, 1, 1]);
     const measuredScore = measureScore(score, TEST_OPTIONS);
@@ -637,8 +637,8 @@ describe('layoutScore page spacing options', () => {
     measuredScore.measures.forEach((measure) => {
       measure.intrinsicNoteWidth = 100;
 
-      if (systemStartClefWidth && measure.measureIndex > 0) {
-        measure.systemStartClefWidth = systemStartClefWidth;
+      if (measure.measureIndex > 0) {
+        measure.systemStartModifierWidth = systemStartModifierWidth;
       }
     });
 
@@ -694,10 +694,10 @@ describe('layoutScore page spacing options', () => {
       ],
     ],
     [
-      'clefOnEachSystem counts the clef of a system-initial measure when breaking',
+      'line breaking counts the system-start modifiers of a system-initial measure',
       'document',
       300,
-      { clefOnEachSystem: true },
+      {},
       30,
       [
         [LEFT, 300, [0, 1, 2]],
@@ -706,10 +706,10 @@ describe('layoutScore page spacing options', () => {
       ],
     ],
     [
-      'clefOnEachSystem fits the clef into the documentEven measure width',
+      'documentEven fits the system-start modifiers into the measure width',
       'documentEven',
       300,
-      { clefOnEachSystem: true },
+      {},
       30,
       [
         [LEFT, 300, [0, 1]],
@@ -719,12 +719,19 @@ describe('layoutScore page spacing options', () => {
     ],
   ])(
     '%s',
-    (_name, rendererType, availableWidth, pageSpacing, clefWidth, expected) => {
+    (
+      _name,
+      rendererType,
+      availableWidth,
+      pageSpacing,
+      systemStartModifierWidth,
+      expected
+    ) => {
       const plan = layoutSystems(
         rendererType,
         availableWidth,
         pageSpacing,
-        clefWidth
+        systemStartModifierWidth
       );
 
       expect(
@@ -737,8 +744,8 @@ describe('layoutScore page spacing options', () => {
     }
   );
 
-  it('gives a system-initial measure its share of the stretched line for the clef', () => {
-    const plan = layoutSystems('document', 300, { clefOnEachSystem: true }, 30);
+  it('gives a system-initial measure its share of the stretched line for its modifiers', () => {
+    const plan = layoutSystems('document', 300, {}, 30);
 
     expect(plan.measures.slice(3, 5).map((measure) => measure.width)).toEqual([
       (130 / 230) * 300,

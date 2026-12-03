@@ -29,7 +29,7 @@ export interface MeasuredGroupMeasure {
   groupId: string;
   measureIndex: number;
   intrinsicWidth: number;
-  systemStartClefWidth?: number;
+  systemStartModifierWidth?: number;
   measureNumbers: number[];
   staffBounds: StaffVerticalBounds[];
   tempoMarkBaselines?: Record<string, number>;
@@ -182,8 +182,8 @@ function buildGroupLayoutContext(
         groupId: measure.groupId,
         measureIndex: measure.measureIndex,
         intrinsicWidth: measure.intrinsicNoteWidth,
-        ...(measure.systemStartClefWidth
-          ? { systemStartClefWidth: measure.systemStartClefWidth }
+        ...(measure.systemStartModifierWidth
+          ? { systemStartModifierWidth: measure.systemStartModifierWidth }
           : {}),
         measureNumbers: measure.measureNumbers,
         staffBounds: measure.staffBounds,

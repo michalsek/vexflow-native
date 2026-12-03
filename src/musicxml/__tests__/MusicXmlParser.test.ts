@@ -434,6 +434,36 @@ describe('parseMusicXmlToScore', () => {
     expect(score.attachments).toBeUndefined();
   });
 
+  it.each([
+    ['key', '<key><fifths>2</fifths></key>', { showKeySignature: true }],
+    [
+      'time',
+      '<time><beats>4</beats><beat-type>4</beat-type></time>',
+      { showMeter: true },
+    ],
+    [
+      'key and time',
+      '<key><fifths>2</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time>',
+      { showKeySignature: true, showMeter: true },
+    ],
+  ])('shows only the signature a %s change carries', (_, change, expected) => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1">
+  <part-list><score-part id="P1"><part-name>One</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes><divisions>1</divisions>${change}</attributes>
+      <note><rest/><duration>4</duration><voice>1</voice><type>whole</type><staff>1</staff></note>
+    </measure>
+  </part>
+</score-partwise>`;
+
+    expect(
+      parseMusicXmlToScore(xml, { scoreId: 'signature-change' }).staves[0]
+        ?.measures[0]?.leftModifiers
+    ).toEqual(expected);
+  });
+
   it('parses the bundled MusicXML fixture', () => {
     const fixturePath = path.join(
       __dirname,
