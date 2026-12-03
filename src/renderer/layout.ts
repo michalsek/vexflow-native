@@ -8,7 +8,10 @@ import {
   layoutDocumentGroup,
   resolveDocumentEvenMeasureWidth,
 } from './Layout/DocumentLayout';
-import { resolveSystemVerticalLayout } from './Layout/VerticalSpacing';
+import {
+  resolveSystemVerticalLayout,
+  resolveVerseBaselines,
+} from './Layout/VerticalSpacing';
 import type { SystemVerticalLayout } from './Layout/VerticalSpacing';
 import {
   buildMeasurementGroups,
@@ -16,6 +19,7 @@ import {
   resolveGroupStaves,
   type ResolvedMeasureState,
 } from './scoreParsing';
+import type { VerseBaselines } from './lyrics';
 import type { MeasuredScore } from './measure';
 import type { StaffVerticalBounds } from './measureBounds';
 import type {
@@ -52,6 +56,8 @@ export interface MeasureLayoutPlan {
   width: number;
   height: number;
   staffYOffsets: number[];
+  /** Per staff index, shared by the system's measures; absent = no lyrics. */
+  verseBaselines?: Array<VerseBaselines | undefined>;
   systemIndex: number;
 }
 
@@ -206,6 +212,10 @@ function layoutInfiniteScoreGroup(
     group.staves.length,
     options.spacing.staffGap
   );
+  const verseBaselines = resolveVerseBaselines(
+    group.measures,
+    group.staves.length
+  );
   const maxIntrinsicWidth = Math.max(
     ...group.measures.map((measure) => measure.intrinsicWidth),
     0
@@ -229,6 +239,7 @@ function layoutInfiniteScoreGroup(
       width,
       height: verticalLayout.height,
       staffYOffsets: verticalLayout.staffYOffsets,
+      ...(verseBaselines ? { verseBaselines } : {}),
       systemIndex: 0,
     });
 

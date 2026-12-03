@@ -5,12 +5,16 @@ import type {
   RenderContext,
 } from 'vexflow';
 
+import { mergeVerseLines, noteVerseLines } from './lyrics';
+import type { VerseLines } from './lyrics';
 import { hasNoteHeads } from './noteModifiers';
 import type { VFVoiceNote } from './scoreParsing';
 
 export interface StaffVerticalBounds {
   top: number;
+  /** Lowest ink but the lyrics, which sit on `lyrics` verse lines below it. */
   bottom: number;
+  lyrics?: VerseLines;
 }
 
 /**
@@ -91,6 +95,12 @@ export function mergeNoteBounds(
 
   if (hasNoteHeads(note)) {
     mergeBoundingBox(bounds, note.getBoundingBox());
+  }
+
+  const lyrics = mergeVerseLines(bounds.lyrics, noteVerseLines(note));
+
+  if (lyrics) {
+    bounds.lyrics = lyrics;
   }
 }
 

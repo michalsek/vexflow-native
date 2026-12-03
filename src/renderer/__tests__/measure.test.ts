@@ -428,13 +428,12 @@ describe('measureScore', () => {
       });
     });
 
-    describe('lyric, dynamic and direction vertical extents', () => {
+    describe('dynamic and direction vertical extents', () => {
       const bounds = (score: Score) =>
         measureScore(score, TEST_OPTIONS).measures[0]!.staffBounds[0]!;
       const plain = () => bounds(makeStemsUpScore(undefined, 4));
 
       const cases: Array<[string, Mark, 'top' | 'bottom']> = [
-        ['lyric', { type: 'lyric', text: 'la' }, 'bottom'],
         ['dynamic', { type: 'dynamic', dynamic: 'f' }, 'bottom'],
         [
           'dynamic above',

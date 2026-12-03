@@ -54,13 +54,22 @@ but `grace`.
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `articulation` | VexFlow articulation glyph (`staccato`, `tenuto`, `accent`, `marcato`, `staccatissimo`, `fermata`, `open`, `stopped`), `placement` `above` (default) or `below`.                                                               |
 | `annotation`   | `text` in a bold 10pt sans font, `placement` `below` (default) or `above`, e.g. a sticking letter or a fingering.                                                                                                              |
-| `lyric`        | `text` in a regular 10pt sans font, always below; several lyrics stack by `verse` (undefined first).                                                                                                                           |
+| `lyric`        | `text` in a regular 10pt sans font, centred under the owner on its verse line (below).                                                                                                                                         |
 | `dynamic`      | The SMuFL dynamics glyph (`ppp` … `fff`, `fp`, `sf`, `sfp`, `sfz`, `rf`, `rfz`, `fz`, `n`) in the music font, `placement` `below` (default) or `above`.                                                                        |
 | `grace`        | `notes` drawn before the owner (a flam is one slashed grace 8th, a drag two beamed grace 16ths); `slash` adds the acciaccatura slash through the first stem. Grace notes stem up unless the owner's `stemDirection` is `down`. |
 
 Marks on the same side of a note stack outward in a fixed order regardless
-of attachment order: articulations nearest the note, then annotations,
-dynamics and lyrics.
+of attachment order: articulations nearest the note, then annotations and
+dynamics.
+
+Lyrics are set on level verse lines, as in engraved vocal music: within one
+system, every lyric of a verse on a staff shares one baseline. The first line
+clears the lowest other ink below that staff in the system (notes, stems,
+beams, tuplets, marks, dynamics, text directions) by a staff space; each
+further line sits one lyric line lower. A staff gets one line per distinct
+`verse` present in the system, in ascending order (undefined first), so
+verses 1 and 3 without a 2 take two lines. Lines can sit at a different
+depth in each system, and the system's height includes them.
 
 ## Tuplets
 

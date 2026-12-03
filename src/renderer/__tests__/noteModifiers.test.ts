@@ -11,6 +11,7 @@ import type { Modifier } from 'vexflow';
 
 import { installVexflowReactNativeFallbacks } from '../../base/setupVexflowReactNative';
 import type { Direction, Dynamic, NoteAttachment } from '../../state';
+import { Lyric } from '../lyrics';
 import { applyMeasureDirections, applyNoteModifiers } from '../noteModifiers';
 import { measurementCanvasStub } from './stubs';
 import type { Mark } from './stubs';
@@ -40,17 +41,17 @@ beforeAll(() => {
 });
 
 describe('applyNoteModifiers', () => {
-  it('draws a lyric below the owner in the lyric font', () => {
+  it('draws a lyric on its verse line in the lyric font', () => {
     const note = quarter();
 
     applyNoteModifiers(note, 'treble', [
-      attachment({ type: 'lyric', text: 'la' }),
+      attachment({ type: 'lyric', text: 'la', verse: 2 }),
     ]);
 
     const [lyric] = annotations(note);
 
-    expect(lyric?.getText()).toBe('la');
-    expect(justification(lyric!)).toBe(AnnotationVerticalJustify.BOTTOM);
+    expect(lyric).toBeInstanceOf(Lyric);
+    expect(lyric).toMatchObject({ text: 'la', verse: 2 });
     expect(lyric?.fontInfo).toMatchObject({ size: 10, weight: 'normal' });
   });
 

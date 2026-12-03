@@ -224,6 +224,9 @@ jest.mock('../scoreParsing', () => ({
   ),
 }));
 
+// Lyrics subclass the real VexFlow Annotation mocked away above.
+jest.mock('../lyrics', () => ({ placeLyrics: jest.fn() }));
+
 import { BarlineType } from 'vexflow';
 import { renderScore } from '../render';
 import type { Measure, Score, StaffLines } from '../../state';
