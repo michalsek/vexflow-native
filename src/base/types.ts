@@ -11,7 +11,4 @@ export interface VexflowCanvasProps {
   onDraw: (params: OnDrawParams) => void;
   fontManager: SkTypefaceFontProvider;
   defaultFont: string;
-  // width?: number;
-  // height?: number;
-  // colorScheme?: 'light' | 'dark';
 }

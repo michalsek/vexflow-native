@@ -30,6 +30,11 @@ export const RoundedRect = 'RoundedRect';
 
 export const useCanvasRef = () => ({ current: null });
 
+export const useCanvasSize = jest.fn(() => ({
+  size: { width: 0, height: 0 },
+  onLayout: jest.fn(),
+}));
+
 /** Shared by every `Skia.PictureRecorder()` so tests read one call log. */
 export const pictureRecorder = {
   ...host<RNSkia.SkPictureRecorder>('PictureRecorder'),
