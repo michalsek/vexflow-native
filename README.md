@@ -41,7 +41,9 @@ family names passed to `useFonts`.
   are managed, so sRGB colours look the same either way; there is no
   `colorSpace` option.
 - Web: needs react-native-skia 3.4.4 or newer. Earlier 3.x releases throw from
-  `matchFamilyStyle` on `useFonts` providers.
+  `matchFamilyStyle` on `useFonts` providers. The web has no system fonts, so
+  score text (lyrics, annotations, text directions) draws with the built-in
+  Academico face unless `render.textFontFamily` names a provider family.
 
 With Expo, raise the Android minSdkVersion with `expo-build-properties`:
 
@@ -112,3 +114,7 @@ matching `docs/` page in the same change.
 ## License
 
 MIT
+
+The built-in text face, Academico (© 2022 Steinberg Media Technologies GmbH),
+is licensed under the SIL Open Font License 1.1, see
+[src/base/fonts/OFL.txt](src/base/fonts/OFL.txt).
