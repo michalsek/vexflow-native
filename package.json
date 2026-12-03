@@ -140,22 +140,38 @@
     "useTabs": false
   },
   "jest": {
-    "preset": "@react-native/jest-preset",
-    "testMatch": [
-      "**/__tests__/**/*.test.[jt]s?(x)"
-    ],
-    "moduleNameMapper": {
-      "^react-native-skia$": "<rootDir>/src/__tests__/skiaMock"
-    },
-    "modulePathIgnorePatterns": [
-      "<rootDir>/example/node_modules",
-      "<rootDir>/lib/",
-      "<rootDir>/prev-implementation/",
-      "<rootDir>/.claude/"
-    ],
-    "testPathIgnorePatterns": [
-      "<rootDir>/example/(?!src/benchmark/)",
-      "<rootDir>/prev-implementation/"
+    "projects": [
+      {
+        "displayName": "library",
+        "preset": "@react-native/jest-preset",
+        "testMatch": [
+          "**/__tests__/**/*.test.[jt]s?(x)"
+        ],
+        "moduleNameMapper": {
+          "^react-native-skia$": "<rootDir>/src/__tests__/skiaMock"
+        },
+        "modulePathIgnorePatterns": [
+          "<rootDir>/example/node_modules",
+          "<rootDir>/lib/",
+          "<rootDir>/prev-implementation/",
+          "<rootDir>/.claude/"
+        ],
+        "testPathIgnorePatterns": [
+          "<rootDir>/example/(?!src/benchmark/)",
+          "<rootDir>/prev-implementation/"
+        ]
+      },
+      {
+        "displayName": "example",
+        "rootDir": "example",
+        "preset": "@react-native/jest-preset",
+        "testMatch": [
+          "<rootDir>/src/components/**/*.test.tsx"
+        ],
+        "moduleNameMapper": {
+          "^react-native($|/.*)": "<rootDir>/node_modules/react-native$1"
+        }
+      }
     ]
   },
   "commitlint": {

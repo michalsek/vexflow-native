@@ -89,6 +89,8 @@ Remember to add tests for your change if possible. Run the unit tests by:
 yarn test
 ```
 
+Jest runs two projects: `library` (`src/` and the example benchmark helpers) and `example` (the example app's UI kit components); `yarn test --selectProjects example` runs one.
+
 Under Jest, `react-native-skia` resolves to `src/__tests__/skiaMock.ts`; extend it when `src/` starts using a new Skia API.
 
 ### Benchmarks

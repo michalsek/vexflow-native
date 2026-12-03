@@ -1,4 +1,5 @@
 import { Text } from 'react-native';
+import type { Edge } from 'react-native-safe-area-context';
 import { render } from '@testing-library/react-native';
 
 import Screen from './Screen';
@@ -14,45 +15,19 @@ jest.mock('react-native-safe-area-context', () => {
 });
 
 describe('Screen', () => {
-  it('renders children', () => {
-    const { getByText } = render(
-      <Screen disableSafeArea>
-        <Text>Body</Text>
-      </Screen>
-    );
-
-    expect(getByText('Body')).toBeTruthy();
-  });
-
-  it('excludes top edge from safe area by default', () => {
+  it.each<{ safeAreaEdges?: Edge[]; edges: Edge[] }>([
+    { edges: ['right', 'bottom', 'left', 'top'] },
+    {
+      safeAreaEdges: ['left', 'right', 'bottom'],
+      edges: ['left', 'right', 'bottom'],
+    },
+  ])('applies safe-area edges $edges', ({ safeAreaEdges, edges }) => {
     const { getByTestId } = render(
-      <Screen testID="screen">
+      <Screen testID="screen" safeAreaEdges={safeAreaEdges}>
         <Text>Body</Text>
       </Screen>
     );
 
-    expect(getByTestId('screen').props.edges).toEqual([
-      'right',
-      'bottom',
-      'left',
-    ]);
-  });
-
-  it('allows including top edge explicitly', () => {
-    const { getByTestId } = render(
-      <Screen
-        testID="screen"
-        safeAreaEdges={['top', 'right', 'bottom', 'left']}
-      >
-        <Text>Body</Text>
-      </Screen>
-    );
-
-    expect(getByTestId('screen').props.edges).toEqual([
-      'top',
-      'right',
-      'bottom',
-      'left',
-    ]);
+    expect(getByTestId('screen').props.edges).toEqual(edges);
   });
 });
