@@ -16,12 +16,17 @@ element).
   subtitle, composer fallbacks), the `composer` creator and `<rights>`.
 - **Attributes**: `<divisions>`, `<key>` (fifths −7 … 7, `major`/`minor`;
   shown on that measure), `<time>` (shown on that measure), `<clef>` G2, F4,
-  C3, C4 and `percussion`.
+  C3, C4 and `percussion`, `<staff-details><staff-lines>` 1, 3 or 5 →
+  `Staff.lines` (`number` picks the staff, default 1; the first declaration
+  wins, other line counts are ignored).
 - **Notes**: `<pitch>` step/octave, `<alter>` or `<accidental>` (double
   flat … double sharp, quarter tones), `<type>` (or inferred from
   `<duration>`), up to three `<dot>`s, `<stem>` up/down, `<chord>` tones
   merged into a `Chord`, `<staff>` (cross-staff items get `targetStaffId`),
-  `<notehead parentheses="yes">` → `pitch.parenthesized`.
+  `<notehead>` shapes `x`, `circle-x`, `diamond`, `circled`, `square`,
+  `triangle`, `inverted triangle`, `slash` → `pitch.notehead` (other shapes
+  draw a normal notehead, `filled` is ignored), `parentheses="yes"` →
+  `pitch.parenthesized`.
 - **Rests**: `<rest>` → visible rest, `print-object="no"` → hidden.
 - **Timing**: `<backup>` and `<forward>`; gaps inside a voice are filled with
   `spacer` rests, and a voice whose gap has no note-length decomposition
@@ -52,8 +57,7 @@ element).
   stem values and more than three dots throw `MusicXmlParseError`.
 - `<unpitched>` notes are not supported: a note without `<pitch>` throws
   `Missing <pitch> at note`. Percussion scores need pitched notes (a
-  `percussion` clef with `<pitch>` positions) — notehead shapes other than
-  parentheses are not imported either.
+  `percussion` clef with `<pitch>` positions).
 - `<note>` without `<staff>` or `<voice>` throws (`Missing <staff> at note`
   / `Missing <voice> at note`); grace notes without `<voice>` are dropped.
 - Ties and slurs: see [ties and slurs](state.md#structure).

@@ -154,6 +154,15 @@ function applyAttributes(
     state.defaults.meter = measureState.meter;
   }
 
+  childrenNamed(attributes, 'staff-details').forEach((details) => {
+    const staff = staves[Number(attr(details, 'number') ?? '1') - 1];
+    const lines = numberText(details, 'staff-lines');
+
+    if (staff && (lines === 1 || lines === 3 || lines === 5)) {
+      staff.lines ??= lines;
+    }
+  });
+
   childrenNamed(attributes, 'clef').forEach((clef) => {
     const staffIndex = Number(attr(clef, 'number') ?? '1') - 1;
     const staff = staves[staffIndex];

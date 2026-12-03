@@ -6,7 +6,12 @@ import type {
   VoiceItem,
 } from '../../state';
 import type { ParserState } from './InternalTypes';
-import { mapDurationType, mapPitch, mapStemDirection } from './mappers';
+import {
+  mapDurationType,
+  mapNotehead,
+  mapPitch,
+  mapStemDirection,
+} from './mappers';
 import { inferDurationType } from './MusicXmlTiming';
 import { MusicXmlParseError } from './types';
 import {
@@ -17,6 +22,7 @@ import {
   hasChild,
   optionalChild,
   requiredNumberText,
+  textOf,
   type XmlElement,
 } from './XmlOrder';
 
@@ -75,6 +81,11 @@ function parsePitch(note: XmlElement): Pitch {
     childText(note, 'accidental')
   );
   const notehead = optionalChild(note, 'notehead');
+  const shape = notehead && mapNotehead(textOf(notehead));
+
+  if (shape) {
+    pitch.notehead = shape;
+  }
 
   if (notehead && attr(notehead, 'parentheses') === 'yes') {
     pitch.parenthesized = true;
