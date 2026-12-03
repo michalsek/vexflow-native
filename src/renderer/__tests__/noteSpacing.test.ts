@@ -1,11 +1,12 @@
 import { beforeAll, describe, expect, it } from '@jest/globals';
-import { Formatter, GraceNoteGroup, Stave } from 'vexflow';
+import { Element, Formatter, GraceNoteGroup, Stave } from 'vexflow';
 import type { StaveNote } from 'vexflow';
 
 import { installVexflowReactNativeFallbacks } from '../../base/setupVexflowReactNative';
 import type { GraceNoteAttachment, Score, VoiceItem } from '../../state';
 import { applyFixedNoteSpacing } from '../noteSpacing';
 import { makeVFVoice } from '../scoreParsing';
+import { measurementCanvasStub } from './stubs';
 
 /* The fixed-note-spacing contract: with a spacer voice covering the lattice,
  * engraved tick positions are a pure function of TIME — swapping the real
@@ -103,6 +104,7 @@ const formatWithLattice = (
 describe('applyFixedNoteSpacing', () => {
   beforeAll(() => {
     installVexflowReactNativeFallbacks();
+    Element.setTextMeasurementCanvas(measurementCanvasStub);
   });
 
   it('spaces the lattice uniformly in time', () => {

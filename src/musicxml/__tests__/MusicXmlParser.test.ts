@@ -385,6 +385,55 @@ describe('parseMusicXmlToScore', () => {
     expect(score.attachments).toBeUndefined();
   });
 
+  it.each([
+    [
+      'grace note',
+      `<note>
+        <grace/>
+        <pitch><step>D</step><octave>5</octave></pitch>
+        <voice>1</voice>
+        <type>eighth</type>
+        <staff>1</staff>
+      </note>`,
+    ],
+    [
+      'dynamic',
+      `<direction>
+        <direction-type><dynamics><p/></dynamics></direction-type>
+        <staff>1</staff>
+      </direction>`,
+    ],
+  ])("drops a %s trailing part 1's last note", (_, trailing) => {
+    const measure = (tail: string) => `<measure number="1">
+      <attributes>
+        <divisions>1</divisions>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+      </attributes>
+      <note>
+        <pitch><step>C</step><octave>5</octave></pitch>
+        <duration>4</duration>
+        <voice>1</voice>
+        <type>whole</type>
+        <staff>1</staff>
+      </note>
+      ${tail}
+    </measure>`;
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1">
+  <part-list>
+    <score-part id="P1"><part-name>One</part-name></score-part>
+    <score-part id="P2"><part-name>Two</part-name></score-part>
+  </part-list>
+  <part id="P1">${measure(trailing)}</part>
+  <part id="P2">${measure('')}</part>
+</score-partwise>`;
+
+    const score = parseMusicXmlToScore(xml, { scoreId: 'trailing-pending' });
+
+    expect(score.staves).toHaveLength(2);
+    expect(score.attachments).toBeUndefined();
+  });
+
   it('parses the bundled MusicXML fixture', () => {
     const fixturePath = path.join(
       __dirname,
