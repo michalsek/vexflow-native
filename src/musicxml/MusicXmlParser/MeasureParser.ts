@@ -10,7 +10,7 @@ import {
   pushItem,
 } from './MusicXmlNotes';
 import { appendSpacerRests, getMeasureDurationTicks } from './MusicXmlTiming';
-import { applyNoteAttachments } from './Spanners';
+import { applyNoteAttachments, applyTies } from './Spanners';
 import { MusicXmlParseError } from './types';
 import {
   attr,
@@ -263,6 +263,7 @@ function parseNote(
 
   attachPendingGraceNotes(itemId, voiceName, state);
   applyNoteAttachments(note, itemId, staffNumber, voice.id, state, pitchIndex);
+  applyTies(note, itemId, voiceName, state);
 
   if (isChordTone) {
     return currentPosition;

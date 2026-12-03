@@ -34,7 +34,8 @@ element).
 - **Notations**: articulations `staccato`, `tenuto`, `accent`,
   `staccatissimo`, `strong-accent` (→ `marcato`), `<fermata>`, technical
   `open`/`stopped` — a chord tone's articulation joins the owner's existing
-  attachment via `pitchIndices`; `<tie>` (matched by pitch within a voice),
+  attachment via `pitchIndices`; `<tie>` (matched by pitch within a voice,
+  across barlines),
   `<slur>` (by number), `<tuplet>` with `<time-modification>` (bracket,
   placement).
 - **Grace notes**: consecutive `<grace>` notes of a voice become one `grace`

@@ -78,19 +78,22 @@ export function applyNoteAttachments(
     }
   });
 
-  applyTies(note, itemId, voiceId, state);
   applySlurs(notations, itemId, voiceId, state);
   applyTuplets(note, notations, itemId, voiceId, state);
 }
 
-function applyTies(
+/**
+ * Ties match by MusicXML voice name and pitch, so they cross barlines (each
+ * measure has its own `Voice`).
+ */
+export function applyTies(
   note: XmlElement,
   itemId: string,
-  voiceId: string,
+  voiceName: string,
   state: ParserState
 ) {
   const pitch = optionalChild(note, 'pitch');
-  const tieKey = `${voiceId}:${
+  const tieKey = `${voiceName}:${
     pitch ? pitchKey(mapPitch(pitch, childText(note, 'accidental'))) : 'rest'
   }`;
 

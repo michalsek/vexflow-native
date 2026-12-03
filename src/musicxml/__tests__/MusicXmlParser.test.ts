@@ -343,6 +343,41 @@ describe('parseMusicXmlToScore', () => {
     expect(score.staves[1]?.lines).toBe(1);
   });
 
+  it('ties a note across the barline', () => {
+    const tied = (type: string) => `<note>
+        <pitch><step>C</step><octave>5</octave></pitch>
+        <duration>4</duration>
+        <tie type="${type}"/>
+        <voice>1</voice>
+        <type>whole</type>
+        <staff>1</staff>
+      </note>`;
+    const score = parseMusicXmlToScore(`<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1">
+  <part-list>
+    <score-part id="P1"><part-name>Flute</part-name></score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes>
+        <divisions>1</divisions>
+        <time><beats>4</beats><beat-type>4</beat-type></time>
+      </attributes>
+      ${tied('start')}
+    </measure>
+    <measure number="2">${tied('stop')}</measure>
+  </part>
+</score-partwise>`);
+    const [first, second] = score.staves[0]?.measures ?? [];
+
+    expect(score.ties).toEqual([
+      expect.objectContaining({
+        fromNoteId: first?.voices[0]?.items[0]?.id,
+        toNoteId: second?.voices[0]?.items[0]?.id,
+      }),
+    ]);
+  });
+
   it('preserves explicit stems on beamed MusicXML notes', () => {
     const score = parseMusicXmlToScore(BEAMED_STEMS_PARTWISE, {
       scoreId: 'beamed-stems',
