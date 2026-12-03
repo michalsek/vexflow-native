@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo } from 'react';
 import {
   StyleSheet,
+  View,
   type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
@@ -19,6 +20,7 @@ import { clampOffset } from './useScoreScroll';
 
 type ScoreScrollbarProps = {
   axis: ScrollAxis;
+  color: string;
   contentSize: SharedValue<RendererSize>;
   enabled: boolean;
   scrollOffset: SharedValue<number>;
@@ -34,6 +36,7 @@ export type ScrollbarMetrics = {
 
 const ScoreScrollbar: React.FC<ScoreScrollbarProps> = ({
   axis,
+  color,
   contentSize,
   enabled,
   scrollOffset,
@@ -139,12 +142,20 @@ const ScoreScrollbar: React.FC<ScoreScrollbarProps> = ({
         onLayout={handleTrackLayout}
         style={[styles.scrollbarTrack, style]}
       >
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            styles.scrollbarTrackFill,
+            { backgroundColor: color },
+          ]}
+        />
         <Animated.View
           style={[
             styles.scrollbarThumb,
             axis === 'horizontal'
               ? styles.horizontalScrollbarThumb
               : styles.verticalScrollbarThumb,
+            { backgroundColor: color },
             thumbStyle,
           ]}
         />
@@ -215,14 +226,17 @@ const styles = StyleSheet.create({
     top: 0,
   },
   scrollbarThumb: {
-    backgroundColor: 'rgba(15, 23, 42, 0.56)',
     borderRadius: 999,
+    opacity: 0.56,
     position: 'absolute',
   },
   scrollbarTrack: {
-    backgroundColor: 'rgba(15, 23, 42, 0.14)',
     borderRadius: 999,
     position: 'absolute',
+  },
+  scrollbarTrackFill: {
+    borderRadius: 999,
+    opacity: 0.14,
   },
   verticalScrollbarThumb: {
     left: 0,
