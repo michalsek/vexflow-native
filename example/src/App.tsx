@@ -14,17 +14,13 @@ import { useColorScheme } from './hooks/useColorScheme';
 import type { ExampleStackParamList } from './navigation/ExampleStackParamList';
 import { linking } from './navigation/linking';
 import Benchmark from './screens/Benchmark';
-import DocumentRenderer from './screens/DocumentRenderer';
 import DrumKitExample from './screens/DrumKitExample';
-import EvenDocumentRenderer from './screens/EvenDocumentRenderer';
-// import InfiniteScore from './screens/InfiniteScore';
 import Main from './screens/Main';
 import MusicXmlImport from './screens/MusicXmlImport';
 import ScoreRendererStyleOverrides from './screens/ScoreRendererStyleOverrides';
 import SimpleExample from './screens/SimpleExample';
 import SimpleRenderer from './screens/SimpleRenderer';
 import WorkletDiagnostics from './screens/WorkletDiagnostics';
-// import VexflowTestSuite from './screens/VexflowTestSuite';
 
 enableScreens();
 
@@ -81,16 +77,6 @@ const App: React.FC = () => {
             options={{ title: 'Simple Example' }}
           />
           <Stack.Screen
-            name="DocumentRenderer"
-            component={DocumentRenderer}
-            options={{ title: 'Document Renderer' }}
-          />
-          <Stack.Screen
-            name="EvenDocumentRenderer"
-            component={EvenDocumentRenderer}
-            options={{ title: 'Even Document Renderer' }}
-          />
-          <Stack.Screen
             name="SimpleRenderer"
             component={SimpleRenderer}
             options={{ title: 'Simple Renderer' }}
@@ -121,16 +107,6 @@ const App: React.FC = () => {
             component={WorkletDiagnostics}
             options={{ title: 'Worklet Diagnostics' }}
           />
-          {/* <Stack.Screen
-          name="VexflowTestSuite"
-          component={VexflowTestSuite}
-          options={{ title: 'VexFlow Test Suite' }}
-        />
-        <Stack.Screen
-          name="InfiniteScore"
-          component={InfiniteScore}
-          options={{ title: 'Infinite Score' }}
-        /> */}
         </Stack.Navigator>
       </NavigationContainer>
     </GestureHandlerRootView>

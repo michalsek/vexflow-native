@@ -5,10 +5,6 @@ export type ExampleStackParamList = {
   DrumKitExample: undefined;
   ScoreRendererStyleOverrides: undefined;
   MusicXmlImport: undefined;
-  VexflowTestSuite: undefined;
-  DocumentRenderer: undefined;
-  EvenDocumentRenderer: undefined;
-  InfiniteScore: undefined;
   Benchmark: Record<string, string | undefined> | undefined;
   WorkletDiagnostics: undefined;
 };
