@@ -689,6 +689,31 @@ describe('ScoreRenderer picture cache helpers', () => {
     expect(onReady).toHaveBeenCalledTimes(1);
   });
 
+  it('fires onItemsLayout, onScrollGeometry, then onReady on the first sized pass', () => {
+    const module = loadScoreRendererModule();
+    const calls: string[] = [];
+    const render = () =>
+      module.ScoreRenderer({
+        defaultFont: 'Bravura',
+        fontManager: { kind: 'font-manager' },
+        onItemsLayout: () => calls.push('onItemsLayout'),
+        onScrollGeometry: () => calls.push('onScrollGeometry'),
+        onReady: () => calls.push('onReady'),
+        score: {
+          id: 'score-renderer-callback-order',
+          defaults: { meter: { beats: 4, beatUnit: 4 } },
+          staves: [],
+        },
+      });
+
+    getScoreRendererGestureSurface(render()).props.onLayout({
+      nativeEvent: { layout: { height: 612, width: 393 } },
+    });
+    render();
+
+    expect(calls).toEqual(['onItemsLayout', 'onScrollGeometry', 'onReady']);
+  });
+
   it('updates scroll transforms without replaying recording commands', () => {
     const module = loadScoreRendererModule();
 

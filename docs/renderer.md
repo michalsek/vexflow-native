@@ -65,9 +65,13 @@ overrides driven from the UI thread.
   `viewportSize`, `contentSize`, `maxScroll` (0 when the content fits).
 - `onItemsLayout`: fired after each recording pass, see
   [Layout contract](#layout-contract).
-- `onReady`: fired once per mount, when the first score picture has been
-  rasterized for a non-empty viewport. Later re-records (resize, option
-  changes) do not re-fire it — the seam for hiding a loading indicator.
+- `onReady`: fired once per mount, when the score picture has been recorded
+  for a non-empty viewport; it does not wait for rasterization or
+  presentation. Later re-records (resize, option changes) do not re-fire it —
+  the seam for hiding a loading indicator.
+
+On the first pass with a non-empty viewport the callbacks fire in the order
+`onItemsLayout` → `onScrollGeometry` → `onReady`.
 
 ## Page spacing
 
