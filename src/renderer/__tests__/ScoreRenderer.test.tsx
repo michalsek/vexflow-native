@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 
 import type * as SkiaMock from '../../__tests__/skiaMock';
+import {
+  addOverlayProfileSample,
+  EMPTY_OVERLAY_PROFILE,
+  flushOverlayProfile,
+} from '../ScoreRenderer/utils';
 
 function loadScoreRendererModule() {
   jest.resetModules();
@@ -10,6 +15,16 @@ function loadScoreRendererModule() {
   const mockUseDerivedValue = jest.fn((factory: () => unknown) => ({
     value: factory(),
   }));
+  const mockUseAnimatedReaction =
+    jest.fn<
+      (
+        prepare: () => unknown,
+        react: (prepared: unknown, previous: unknown) => void
+      ) => void
+    >();
+  const mockStartMapper = jest.fn<
+    (worklet: () => void, inputs: unknown[], outputs: unknown[]) => number
+  >(() => 1);
   const mockUseScoreRecording = jest.fn(() => ({
     commands: [],
     groupIndex: {},
@@ -128,7 +143,9 @@ function loadScoreRendererModule() {
       View: 'AnimatedView',
     },
     cancelAnimation: jest.fn(),
-    useAnimatedReaction: jest.fn(),
+    startMapper: mockStartMapper,
+    stopMapper: jest.fn(),
+    useAnimatedReaction: mockUseAnimatedReaction,
     useAnimatedStyle: jest.fn((factory: () => unknown) => factory()),
     useDerivedValue: mockUseDerivedValue,
     useSharedValue: jest.fn((value: unknown) => ({ value })),
@@ -180,6 +197,7 @@ function loadScoreRendererModule() {
     getScrollOffsetFromThumbOffset: module.getScrollOffsetFromThumbOffset,
     getThumbOffsetFromScrollOffset: module.getThumbOffsetFromScrollOffset,
     ScoreRenderer: renderScoreRenderer,
+    flushEffects,
     unmountScoreRenderer: unmountEffects,
     mockBeginRecording: pictureRecorder.beginRecording,
     mockFinishRecordingAsPicture: pictureRecorder.finishRecordingAsPicture,
@@ -187,6 +205,8 @@ function loadScoreRendererModule() {
     mockRenderVexflowRecordingCommands,
     mockReplayFontManagerInstance,
     mockSetViewportSize,
+    mockStartMapper,
+    mockUseAnimatedReaction,
     mockUseDerivedValue,
     mockUseScoreRecording,
   };
@@ -284,6 +304,7 @@ describe('ScoreRenderer picture cache helpers', () => {
       defaultFont: 'Bravura',
       fontManager: fontManager as never,
       recordedCommands: commands as never,
+      scoreId: 'score-1',
     });
 
     expect(picture).toBe(
@@ -320,6 +341,7 @@ describe('ScoreRenderer picture cache helpers', () => {
       defaultFont: 'Bravura',
       fontManager: fontManager as never,
       recordedCommands: commands as never,
+      scoreId: 'score-1',
       styleOverrides,
     });
 
@@ -389,10 +411,11 @@ describe('ScoreRenderer picture cache helpers', () => {
     const itemStyleOverrides = {
       value: { 'item-1': { fillColor: '#22C55E' } } as Record<string, unknown>,
     };
-    const overlay = renderToMountedOverlay(module, itemStyleOverrides);
-
-    invokeComponent(overlay);
-    const overlayFactory = lastDerivedValueFactory(module);
+    const runOverlay = mountOverlay(
+      module,
+      renderToMountedOverlay(module, itemStyleOverrides)
+    );
+    runOverlay();
 
     const overlayReplayCalls = () =>
       module.mockRenderVexflowRecordingCommands.mock.calls.filter(
@@ -408,7 +431,7 @@ describe('ScoreRenderer picture cache helpers', () => {
       overlayReplayCalls().length;
 
     itemStyleOverrides.value = { 'item-2': { fillColor: '#22C55E' } };
-    overlayFactory();
+    runOverlay();
 
     expect(overlayReplayCalls()).toHaveLength(2);
     expect(overlayReplayCalls()[1]?.[1]).toEqual([cmdC]);
@@ -431,18 +454,18 @@ describe('ScoreRenderer picture cache helpers', () => {
     const itemStyleOverrides = {
       value: {} as Record<string, unknown>,
     };
-    const overlay = renderToMountedOverlay(module, itemStyleOverrides);
-
-    invokeComponent(overlay);
-    const overlayFactory = lastDerivedValueFactory(module);
+    const runOverlay = mountOverlay(
+      module,
+      renderToMountedOverlay(module, itemStyleOverrides)
+    );
     const replayCallCount =
       module.mockRenderVexflowRecordingCommands.mock.calls.length;
 
-    const emptyResult = overlayFactory();
+    const emptyResult = runOverlay();
 
     // An id absent from the index is skipped like an empty map.
     itemStyleOverrides.value = { 'item-unknown': { fillColor: '#22C55E' } };
-    const unknownResult = overlayFactory();
+    const unknownResult = runOverlay();
 
     expect(unknownResult).toBe(emptyResult);
     expect(module.mockRenderVexflowRecordingCommands.mock.calls).toHaveLength(
@@ -450,9 +473,26 @@ describe('ScoreRenderer picture cache helpers', () => {
     );
   });
 
-  it('disposes overlay pictures two generations after supersession', () => {
+  it('declares the drawn overlay picture as a recording mapper output', () => {
     const module = loadScoreRendererModule();
-    type DisposablePicture = { dispose: jest.Mock };
+    const itemStyleOverrides = { value: {} as Record<string, unknown> };
+    const overlay = invokeComponent(
+      renderToMountedOverlay(module, itemStyleOverrides)
+    ) as { props: { picture: unknown } };
+    module.flushEffects();
+
+    // Reanimated runs a mapper's declared outputs before their readers, so
+    // Skia draws the new picture in the frame of the override write.
+    expect(module.mockStartMapper.mock.lastCall?.[1]).toEqual([
+      itemStyleOverrides,
+    ]);
+    expect(module.mockStartMapper.mock.lastCall?.[2]).toContain(
+      overlay.props.picture
+    );
+  });
+
+  it('effect cleanup keeps the current overlay picture alive', () => {
+    const module = loadScoreRendererModule();
     const cmdA = { type: 'fillPath', groupId: 'item-1' };
     const cmdB = { type: 'fillPath', groupId: 'item-2' };
     module.mockUseScoreRecording.mockReturnValue({
@@ -462,42 +502,28 @@ describe('ScoreRenderer picture cache helpers', () => {
       itemsLayout: makeItemsLayoutFixture(),
     } as never);
     const itemStyleOverrides = {
-      value: { 'item-1': { fillColor: '#22C55E' } } as Record<string, unknown>,
+      value: {} as Record<string, unknown>,
     };
-    const overlay = renderToMountedOverlay(module, itemStyleOverrides);
+    const runOverlay = mountOverlay(
+      module,
+      renderToMountedOverlay(module, itemStyleOverrides)
+    );
 
-    // The retirement ring only tracks on the UI runtime.
-    (globalThis as Record<string, unknown>)._WORKLET = true;
-
-    try {
-      const overlayPictures: DisposablePicture[] = [];
-      const captureNewPictures = () => {
-        const results = module.mockFinishRecordingAsPicture.mock.results;
-        overlayPictures.push(
-          results[results.length - 1]?.value as DisposablePicture
-        );
-      };
-
-      invokeComponent(overlay);
-      captureNewPictures();
-      const overlayFactory = lastDerivedValueFactory(module);
-
-      for (const groupId of ['item-2', 'item-1', 'item-2']) {
+    const overlayPictures = ['item-1', 'item-2', 'item-1', 'item-2'].map(
+      (groupId) => {
         itemStyleOverrides.value = { [groupId]: { fillColor: '#22C55E' } };
-        overlayFactory();
-        captureNewPictures();
+        return runOverlay() as { dispose: jest.Mock };
       }
+    );
+    const disposeCounts = () =>
+      overlayPictures.map((picture) => picture.dispose.mock.calls.length);
 
-      expect(overlayPictures).toHaveLength(4);
-      // Oldest picture left the two-generation ring and was disposed; the
-      // newer three (ring + current) are still alive.
-      expect(overlayPictures[0]?.dispose).toHaveBeenCalledTimes(1);
-      expect(overlayPictures[1]?.dispose).not.toHaveBeenCalled();
-      expect(overlayPictures[2]?.dispose).not.toHaveBeenCalled();
-      expect(overlayPictures[3]?.dispose).not.toHaveBeenCalled();
-    } finally {
-      delete (globalThis as Record<string, unknown>)._WORKLET;
-    }
+    expect(disposeCounts()).toEqual([1, 0, 0, 0]);
+
+    // Also runs for a hidden <Activity>, which draws the current one again.
+    module.unmountScoreRenderer();
+
+    expect(disposeCounts()).toEqual([1, 1, 1, 0]);
   });
 
   it('disposes replaced main pictures two generations late, keeping the current one on cleanup', () => {
@@ -674,6 +700,7 @@ describe('ScoreRenderer picture cache helpers', () => {
       defaultFont: 'Bravura',
       fontManager: {} as never,
       recordedCommands: [] as never,
+      scoreId: 'score-1',
     });
     module.mockRenderVexflowRecordingCommands.mockClear();
 
@@ -1078,6 +1105,65 @@ describe('ScorePlayhead', () => {
   });
 });
 
+describe('overlay profile', () => {
+  const logEntry = (
+    count: number,
+    totalMs: number,
+    meanMs: number,
+    maxMs: number
+  ) => ({ scoreId: 'score-1', commandCount: 7, count, totalMs, meanMs, maxMs });
+
+  it.each([
+    {
+      name: 'opens the window at its first sample',
+      samples: [
+        { atMs: 5000, durationMs: 2 },
+        { atMs: 5500, durationMs: 4 },
+        { atMs: 6000, durationMs: 3 },
+      ],
+      logged: [logEntry(3, 9, 3, 4)],
+    },
+    {
+      name: 'keeps a sub-second window open',
+      samples: [
+        { atMs: 5000, durationMs: 2 },
+        { atMs: 5999, durationMs: 4 },
+      ],
+      logged: [],
+    },
+    {
+      name: 'starts a new window after logging, and flush logs it',
+      samples: [
+        { atMs: 5000, durationMs: 1 },
+        { atMs: 6000, durationMs: 1 },
+        { atMs: 6100, durationMs: 2 },
+      ],
+      flush: true,
+      logged: [logEntry(2, 2, 1, 1), logEntry(1, 2, 2, 2)],
+    },
+    {
+      name: 'flush skips an empty window',
+      samples: [],
+      flush: true,
+      logged: [],
+    },
+  ])('$name', ({ samples, flush, logged }) => {
+    const info = jest.spyOn(console, 'info').mockImplementation(() => {});
+
+    let state = EMPTY_OVERLAY_PROFILE;
+    for (const { atMs, durationMs } of samples) {
+      state = addOverlayProfileSample(state, 'score-1', 7, durationMs, atMs);
+    }
+    if (flush) {
+      flushOverlayProfile(state, 'score-1');
+    }
+
+    expect(info.mock.calls).toEqual(
+      logged.map((entry) => ['[ScoreRenderer] overlay profile', entry])
+    );
+  });
+});
+
 /** Renders ScoreRenderer through the layout dance until the viewport has
  * size, then returns the mounted ScoreOverlayPicture element. */
 function renderToMountedOverlay(
@@ -1122,13 +1208,25 @@ function invokeComponent(element: {
   );
 }
 
-/** The most recently registered useDerivedValue factory — after invoking the
- * overlay component, that is its picture mapper. */
-function lastDerivedValueFactory(
-  module: ReturnType<typeof loadScoreRendererModule>
+/** Mounts the overlay element and returns one UI frame: its recording mapper
+ * then its reaction, yielding the picture it leaves on screen. */
+function mountOverlay(
+  module: ReturnType<typeof loadScoreRendererModule>,
+  overlay: { props: Record<string, unknown>; type?: unknown }
 ): () => unknown {
-  const calls = module.mockUseDerivedValue.mock.calls;
-  return calls[calls.length - 1]?.[0] as () => unknown;
+  invokeComponent(overlay);
+  module.flushEffects();
+  const mapper = module.mockStartMapper.mock.lastCall![0];
+  const [prepare, react] = module.mockUseAnimatedReaction.mock.lastCall!;
+  let previous: unknown = null;
+
+  return () => {
+    mapper();
+    const picture = prepare();
+    react(picture, previous);
+    previous = picture;
+    return picture;
+  };
 }
 
 /** Fresh single-staff geometry fixture — a new object per call so tests can

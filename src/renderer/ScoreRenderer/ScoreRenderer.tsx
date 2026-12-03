@@ -6,6 +6,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { useDerivedValue } from 'react-native-reanimated';
 
 import FontManager from '../../base/FontManager';
+import { usePictureRetirement } from '../../base/pictureRetirement';
 import { resolveScoreColorScheme } from '../colorScheme';
 import { getRenderScale, toViewSize } from '../scale';
 import type {
@@ -18,12 +19,9 @@ import ScoreOverlayPicture from './ScoreOverlayPicture';
 import ScorePlayhead, { resolvePlayheadStyle } from './ScorePlayhead';
 import ScoreScrollbar from './ScoreScrollbar';
 import { getMaxScroll, getScrollAxis, useScoreScroll } from './useScoreScroll';
-import type { PictureDisposalState } from './types';
 import {
   createPictureTransform,
   createScorePicture,
-  disposeRetiredPictures,
-  retirePicture,
   withDefaultOptions,
 } from './utils';
 
@@ -194,6 +192,7 @@ const ScoreRenderer: React.FC<ScoreRendererProps> = ({
       fontManager,
       recordedCommands,
       replayFontManager,
+      scoreId: score.id,
     });
   }, [
     contentSize,
@@ -202,25 +201,10 @@ const ScoreRenderer: React.FC<ScoreRendererProps> = ({
     hasViewportSize,
     recordedCommands,
     replayFontManager,
+    score.id,
   ]);
 
-  const pictureDisposalRef = useRef<PictureDisposalState>({
-    prev: null,
-    pending: [],
-  });
-
-  useEffect(() => {
-    retirePicture(pictureDisposalRef.current, picture ?? null);
-  }, [picture]);
-
-  useEffect(() => {
-    const disposal = pictureDisposalRef.current;
-
-    // Cleanup also runs when effects are torn down without unmounting
-    // (a hidden <Activity>, StrictMode), after which the memoized picture is
-    // drawn again — so the current picture is left to the GC.
-    return () => disposeRetiredPictures(disposal);
-  }, []);
+  usePictureRetirement(picture ?? null);
 
   const onReadyRef = useRef(onReady);
 
@@ -276,6 +260,7 @@ const ScoreRenderer: React.FC<ScoreRendererProps> = ({
                     fontManager={fontManager}
                     groupIndex={groupIndex}
                     itemStyleOverrides={itemStyleOverrides}
+                    scoreId={score.id}
                   />
                 ) : null}
               </Group>
