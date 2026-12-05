@@ -1,10 +1,7 @@
-import type { PropsWithChildren } from 'react';
-import type { StyleProp, TextStyle } from 'react-native';
+import type { TextProps } from 'react-native';
 
 export type BodyTextVariant = 'default' | 'muted';
 
-export type BodyTextProps = PropsWithChildren<{
+export type BodyTextProps = TextProps & {
   variant?: BodyTextVariant;
-  style?: StyleProp<TextStyle>;
-  testID?: string;
-}>;
+};

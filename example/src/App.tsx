@@ -4,26 +4,23 @@ import {
   NavigationContainer,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { type PropsWithChildren } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { enableScreens } from 'react-native-screens';
 import { setVexflowNativeDebugEnabled } from 'vexflow-native';
 
+import { ErrorBoundary } from './components';
 import { useColorScheme } from './hooks/useColorScheme';
 import type { ExampleStackParamList } from './navigation/ExampleStackParamList';
 import { linking } from './navigation/linking';
 import Benchmark from './screens/Benchmark';
-import DocumentRenderer from './screens/DocumentRenderer';
 import DrumKitExample from './screens/DrumKitExample';
-import EvenDocumentRenderer from './screens/EvenDocumentRenderer';
-// import InfiniteScore from './screens/InfiniteScore';
 import Main from './screens/Main';
 import MusicXmlImport from './screens/MusicXmlImport';
 import ScoreRendererStyleOverrides from './screens/ScoreRendererStyleOverrides';
 import SimpleExample from './screens/SimpleExample';
 import SimpleRenderer from './screens/SimpleRenderer';
 import WorkletDiagnostics from './screens/WorkletDiagnostics';
-// import VexflowTestSuite from './screens/VexflowTestSuite';
 
 enableScreens();
 
@@ -32,6 +29,10 @@ enableScreens();
 setVexflowNativeDebugEnabled(__DEV__);
 
 const Stack = createNativeStackNavigator<ExampleStackParamList>();
+
+const screenLayout = ({ children }: PropsWithChildren) => (
+  <ErrorBoundary>{children}</ErrorBoundary>
+);
 
 const App: React.FC = () => {
   const colorScheme = useColorScheme();
@@ -54,6 +55,7 @@ const App: React.FC = () => {
       <NavigationContainer theme={navigationTheme} linking={linking}>
         <Stack.Navigator
           initialRouteName="Main"
+          screenLayout={screenLayout}
           screenOptions={{
             contentStyle: {
               backgroundColor: isDark ? '#030712' : '#f9fafb',
@@ -73,16 +75,6 @@ const App: React.FC = () => {
             name="SimpleExample"
             component={SimpleExample}
             options={{ title: 'Simple Example' }}
-          />
-          <Stack.Screen
-            name="DocumentRenderer"
-            component={DocumentRenderer}
-            options={{ title: 'Document Renderer' }}
-          />
-          <Stack.Screen
-            name="EvenDocumentRenderer"
-            component={EvenDocumentRenderer}
-            options={{ title: 'Even Document Renderer' }}
           />
           <Stack.Screen
             name="SimpleRenderer"
@@ -115,16 +107,6 @@ const App: React.FC = () => {
             component={WorkletDiagnostics}
             options={{ title: 'Worklet Diagnostics' }}
           />
-          {/* <Stack.Screen
-          name="VexflowTestSuite"
-          component={VexflowTestSuite}
-          options={{ title: 'VexFlow Test Suite' }}
-        />
-        <Stack.Screen
-          name="InfiniteScore"
-          component={InfiniteScore}
-          options={{ title: 'Infinite Score' }}
-        /> */}
         </Stack.Navigator>
       </NavigationContainer>
     </GestureHandlerRootView>

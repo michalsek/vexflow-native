@@ -15038,6 +15038,7 @@ __metadata:
     "@react-navigation/native": "npm:^7.2.2"
     "@react-navigation/native-stack": "npm:^7.14.10"
     "@testing-library/react-native": "npm:^13.3.3"
+    canvaskit-wasm: "npm:0.41.1"
     expo: "npm:~57.0.26"
     expo-asset: "npm:~57.0.19"
     expo-build-properties: "npm:~57.0.22"

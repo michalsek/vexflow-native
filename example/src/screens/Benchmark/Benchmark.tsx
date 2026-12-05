@@ -117,11 +117,7 @@ const Benchmark: React.FC<BenchmarkProps> = ({ navigation, route }) => {
   }, [autostart, fontManager, navigation, start]);
 
   return (
-    <Screen
-      padding={0}
-      safeAreaEdges={['left', 'right', 'bottom']}
-      contentContainerStyle={styles.fill}
-    >
+    <Screen padding={0} safeAreaEdges={['left', 'right', 'bottom']}>
       <Column gap={4} style={styles.header}>
         {__DEV__ ? (
           <Text testID="bench-dev-warning" style={styles.warning}>

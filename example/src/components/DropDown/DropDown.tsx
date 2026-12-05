@@ -18,6 +18,8 @@ export default function DropDown<TValue extends string = string>({
   value,
   onChange,
   placeholder = DROP_DOWN_DEFAULT_PLACEHOLDER,
+  testID,
+  accessibilityLabel,
 }: DropDownProps<TValue>) {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -57,10 +59,12 @@ export default function DropDown<TValue extends string = string>({
   };
 
   return (
-    <View style={styles.container}>
+    <View testID={testID} style={styles.container}>
       <View collapsable={false} ref={triggerRef}>
         <Pressable
-          testID="dropDownTrigger"
+          testID={testID ? `${testID}-trigger` : 'dropDownTrigger'}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
           style={[
             styles.trigger,
             {
@@ -121,10 +125,10 @@ export default function DropDown<TValue extends string = string>({
                     style={[
                       styles.optionText,
                       { color: palette.optionTextColor },
-                      isSelected && {
-                        color: palette.selectedOptionTextColor,
-                        fontWeight: '600',
-                      },
+                      isSelected && [
+                        styles.selectedOptionText,
+                        { color: palette.selectedOptionTextColor },
+                      ],
                     ]}
                   >
                     {option.label}
@@ -180,5 +184,8 @@ const styles = StyleSheet.create({
   },
   optionText: {
     fontSize: 14,
+  },
+  selectedOptionText: {
+    fontWeight: '600',
   },
 });

@@ -21,12 +21,17 @@ const Screen: React.FC<ScreenProps> = ({
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const contentPadding = getScreenPadding(padding, disableSafeArea);
+  const rootStyle = [
+    styles.root,
+    isDark ? styles.rootDark : styles.rootLight,
+    style,
+  ];
 
   const content = scrollable ? (
     <ScrollView
       {...scrollViewProps}
       contentContainerStyle={[
-        styles.content,
+        styles.scrollContent,
         { padding: contentPadding },
         contentContainerStyle,
       ]}
@@ -47,29 +52,14 @@ const Screen: React.FC<ScreenProps> = ({
 
   if (disableSafeArea) {
     return (
-      <View
-        testID={testID}
-        style={[
-          styles.root,
-          { backgroundColor: isDark ? '#030712' : '#f9fafb' },
-          style,
-        ]}
-      >
+      <View testID={testID} style={rootStyle}>
         {content}
       </View>
     );
   }
 
   return (
-    <SafeAreaView
-      testID={testID}
-      style={[
-        styles.root,
-        { backgroundColor: isDark ? '#030712' : '#f9fafb' },
-        style,
-      ]}
-      edges={safeAreaEdges}
-    >
+    <SafeAreaView testID={testID} style={rootStyle} edges={safeAreaEdges}>
       {content}
     </SafeAreaView>
   );
@@ -79,8 +69,17 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  content: {
+  rootLight: {
+    backgroundColor: '#f9fafb',
+  },
+  rootDark: {
+    backgroundColor: '#030712',
+  },
+  scrollContent: {
     flexGrow: 1,
+  },
+  content: {
+    flex: 1,
   },
 });
 
