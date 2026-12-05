@@ -12,7 +12,8 @@ overrides driven from the UI thread.
 - `fontManager`: font provider returned by `useFonts` from react-native-skia.
 - `colorScheme`: optional `foreground`, `background` and `ledgerLine`
   colors. VexFlow's black strokes/fills map to `foreground`, its `#444`
-  ledger lines to `ledgerLine` (falling back to `foreground`).
+  ledger lines to `ledgerLine` (falling back to `foreground`). The scrollbars use `foreground` at reduced
+  opacity.
 - `itemStyleOverrides`: optional Reanimated shared value mapping score item
   ids to replay-time overrides (`fillColor`, `strokeColor`, `shadowColor`,
   `shadowBlur`, `lineDash`). Applied without re-recording the score. A

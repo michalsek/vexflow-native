@@ -282,6 +282,7 @@ const ScoreRenderer: React.FC<ScoreRendererProps> = ({
       {showScrollbars && hasScrollableOverflow ? (
         <ScoreScrollbar
           axis={scrollState.axis}
+          color={resolvedColorScheme.foreground}
           contentSize={scrollState.contentSize}
           enabled={scrollEnabled}
           scrollOffset={scrollState.scrollOffset}
