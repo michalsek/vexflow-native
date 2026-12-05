@@ -1,4 +1,4 @@
-import type { Staff, StaffGroup } from '../../state';
+import type { Clef, Staff, StaffGroup } from '../../state';
 import type { PartInfo, ParserState, StaffBuild } from './InternalTypes';
 import { parseMeasure } from './MeasureParser';
 import {
@@ -25,6 +25,7 @@ export function parsePart(
           ? partInfo.name
           : `${partInfo.name ?? partInfo.id} ${index + 1}`,
       order: orderOffset + index,
+      clef: fallbackClef(orderOffset + index),
       measures: [],
     })
   );
@@ -37,14 +38,15 @@ export function parsePart(
 
   state.pendingGraceNotes.clear();
   state.pendingDynamics.clear();
+  state.activeTies.clear();
 
   const staves = builds.map(
     (staff): Staff => ({
       id: staff.id,
       name: staff.name,
       order: staff.order,
-      defaultClef:
-        staff.defaultClef ?? (staff.order % 2 === 0 ? 'treble' : 'bass'),
+      defaultClef: staff.defaultClef ?? fallbackClef(staff.order),
+      lines: staff.lines,
       measures: staff.measures,
     })
   );
@@ -63,6 +65,10 @@ export function parsePart(
           ]
         : [],
   };
+}
+
+function fallbackClef(order: number): Clef {
+  return order % 2 === 0 ? 'treble' : 'bass';
 }
 
 function getStaffCount(measure: XmlElement): number {

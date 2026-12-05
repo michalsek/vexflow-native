@@ -89,3 +89,5 @@ other mark is an ordinary [attachment](state.md#pitches-carry-notehead-data-atta
 On a five-line drum-kit staff the same rules apply with kit positions as
 pitches (hi-hat `{ step: 'G', octave: 5, notehead: 'x' }`, snare C5, kick
 F4); `example/src/screens/DrumKitExample.tsx` shows a two-voice groove.
+MusicXML percussion parts (`<unpitched>` notes) import the same way; see
+[MusicXML import](musicxml.md#what-imports).

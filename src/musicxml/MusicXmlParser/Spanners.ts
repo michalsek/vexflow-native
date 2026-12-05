@@ -1,6 +1,6 @@
-import type { Pitch, TupletGroup } from '../../state';
+import type { Pitch, TupletGroup, VoiceItem } from '../../state';
 import type { ParserState } from './InternalTypes';
-import { articulationsFromNotations, mapPitch } from './mappers';
+import { articulationsFromNotations } from './mappers';
 import { MusicXmlParseError } from './types';
 import {
   attr,
@@ -78,20 +78,23 @@ export function applyNoteAttachments(
     }
   });
 
-  applyTies(note, itemId, voiceId, state);
   applySlurs(notations, itemId, voiceId, state);
   applyTuplets(note, notations, itemId, voiceId, state);
 }
 
-function applyTies(
+/**
+ * Ties match by MusicXML voice name and pitch, so they cross barlines (each
+ * measure has its own `Voice`).
+ */
+export function applyTies(
   note: XmlElement,
+  item: VoiceItem,
   itemId: string,
-  voiceId: string,
+  voiceName: string,
   state: ParserState
 ) {
-  const pitch = optionalChild(note, 'pitch');
-  const tieKey = `${voiceId}:${
-    pitch ? pitchKey(mapPitch(pitch, childText(note, 'accidental'))) : 'rest'
+  const tieKey = `${voiceName}:${
+    item.type === 'note' ? pitchKey(item.pitch) : 'rest'
   }`;
 
   childrenNamed(note, 'tie').forEach((tie) => {
