@@ -19,9 +19,9 @@ import {
   resolveMeasureModifiers,
 } from './measureModifiers';
 import { indexAttachmentsByOwner, makeVFVoice } from './scoreParsing';
-import { applyFixedNoteSpacing } from './fixedNoteSpacing';
 import { itemLayoutOf } from './itemLayout';
 import { hasNoteHeads } from './noteModifiers';
+import { applyFixedNoteSpacing, squeezeNoteSpacing } from './noteSpacing';
 import { applyStaffLines, visibleLineYs } from './stave';
 import { drawTempoMarks } from './tempoMark';
 import type { ScoreItemHooks, ScoreItemsLayout, ScoreOptions } from './types';
@@ -161,6 +161,7 @@ function renderMeasure(
       }));
       const vfVoices = voiceArtifacts.map(({ vfVoice }) => vfVoice);
 
+      centreMeasureRest(voiceArtifacts);
       formatter.joinVoices(vfVoices);
 
       return {
@@ -228,6 +229,8 @@ function renderMeasure(
     });
   });
 
+  let noteSpacingScale = 1;
+
   if (allVoices.length > 0) {
     // Format against the stave with the narrowest note area, so notes never
     // overrun a stave whose clef or time signature pushes its note start
@@ -235,8 +238,10 @@ function renderMeasure(
     const referenceStave = getFormatReferenceStave(renderedStaves);
     formatter.formatToStave(allVoices, referenceStave);
 
-    if (options.fixedNoteSpacing && referenceStave) {
+    if (options.fixedNoteSpacing) {
       applyFixedNoteSpacing(formatter, allVoices, referenceStave);
+    } else {
+      noteSpacingScale = squeezeNoteSpacing(formatter, referenceStave);
     }
   }
 
@@ -272,7 +277,33 @@ function renderMeasure(
     options.textFontFamily,
     itemsLayout.tempoMarks
   );
-  collectMeasureLayout(itemsLayout, measurePlan, group.staves, renderedStaves);
+  collectMeasureLayout(
+    itemsLayout,
+    measurePlan,
+    group.staves,
+    renderedStaves,
+    noteSpacingScale
+  );
+}
+
+/**
+ * A staff measure whose only visible item is a rest holds a measure rest,
+ * engraved centred in the bar. Hidden and spacer rests don't count.
+ */
+function centreMeasureRest(
+  voiceArtifacts: Array<{ items: VoiceItem[]; notes: VFVoiceNote[] }>
+) {
+  const visible = voiceArtifacts.flatMap(({ items, notes }) =>
+    items.flatMap((item, index) =>
+      item.type !== 'rest' || (item.kind ?? 'visible') === 'visible'
+        ? [{ item, note: notes[index]! }]
+        : []
+    )
+  );
+
+  if (visible.length === 1 && visible[0]!.item.type === 'rest') {
+    visible[0]!.note.setCenterAlignment(true);
+  }
 }
 
 /**
@@ -293,7 +324,8 @@ function collectMeasureLayout(
   itemsLayout: ScoreItemsLayout,
   measurePlan: MeasureLayoutPlan,
   staves: GroupLayoutContext['staves'],
-  renderedStaves: Stave[]
+  renderedStaves: Stave[],
+  noteSpacingScale: number
 ) {
   staves.forEach((staff, staffIndex) => {
     const stave = renderedStaves[staffIndex];
@@ -316,6 +348,7 @@ function collectMeasureLayout(
       staveLineTopY: stave.getTopLineTopY(),
       staveLineBottomY: stave.getBottomLineBottomY(),
       visibleLineYs: visibleLineYs(stave, staff.lines),
+      ...(noteSpacingScale < 1 ? { noteSpacingScale } : {}),
     });
   });
 }

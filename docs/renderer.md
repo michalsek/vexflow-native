@@ -145,6 +145,16 @@ Coordinates are **view-space points at scroll offset 0** — after
 `render.scale`, not tracking scrolling; subtract the current scroll offset
 along the scroll axis for on-screen positions.
 
+When a measure's notes need more room than its note area at VexFlow's
+minimum spacing, their spacing is compressed to fit the area. Dense bars may
+then crowd. What hangs left of the first note (grace notes, accidentals)
+is not compressed, and a bar is left as formatted when a single note is
+wider than the room after the first. Such a measure's entries carry
+`noteSpacingScale` (the compression factor, below 1); re-engrave at a smaller
+`render.scale` when crowding is unwanted. A rest that is the only visible item of a
+staff's measure (hidden and spacer rests aside) is centred in the bar, as a
+measure rest.
+
 Item entry (`ScoreItemLayout`):
 
 - `x`, `width`: the formatted note block. Glyphs draw to the right of `x`.
@@ -171,6 +181,8 @@ Measure entry (`ScoreMeasureItemsLayout`):
 staveLineTopY` and the last entry is `staveLineBottomY − lineWidth`; with
   hidden lines `staveLineTopY`/`staveLineBottomY` still span the five-line
   geometry, so read the drawn line from `visibleLineYs`.
+- `noteSpacingScale`: below 1 when the measure's note spacing was compressed
+  to fit; absent otherwise.
 
 Tempo mark entry (`ScoreTempoMarkLayout`), one per drawn mark in draw order
 in `tempoMarks` (always emitted by the renderer, `[]` without tempo

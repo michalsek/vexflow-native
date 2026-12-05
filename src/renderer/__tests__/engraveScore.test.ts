@@ -9,7 +9,7 @@ import { createHash } from 'crypto';
 import { Skia } from 'react-native-skia';
 import { Element } from 'vexflow';
 
-import type { Score, VoiceItem } from '../../state';
+import type { NoteAttachment, Score, StaffLines, VoiceItem } from '../../state';
 import { engraveScore } from '../engraveScore';
 import type { ScoreRendererOptions } from '../types';
 import { fakeFontProvider, measurementCanvasStub } from './stubs';
@@ -64,6 +64,64 @@ const engrave = (options?: ScoreRendererOptions) =>
     options,
     width: WIDTH,
   });
+
+const engraveSingleMeasure = (
+  voices: VoiceItem[][],
+  { lines, attachments }: { lines?: StaffLines; attachments?: NoteAttachment[] }
+) =>
+  engraveScore({
+    score: {
+      id: 'single-measure-score',
+      defaults: { meter: { beats: 4, beatUnit: 4 } },
+      attachments,
+      staves: [
+        {
+          id: 'staff-1',
+          order: 0,
+          defaultClef: 'treble',
+          lines,
+          measures: [
+            {
+              id: 'measure-0',
+              number: 1,
+              voices: voices.map((items, index) => ({
+                id: `voice-${index}`,
+                index,
+                items: items.map((voiceItem) => ({
+                  ...voiceItem,
+                  voiceId: `voice-${index}`,
+                })),
+              })),
+            },
+          ],
+        },
+      ],
+    },
+    defaultFont: 'Bravura',
+    fontManager: fakeFontProvider as never,
+    width: 320,
+  });
+
+const item = (
+  id: string,
+  type: 'note' | 'rest' | 'spacer',
+  length: '32' | 'q' | 'h' | 'w'
+): VoiceItem =>
+  type === 'note'
+    ? {
+        id,
+        type,
+        pitch: { step: 'C', octave: 5 },
+        duration: { length },
+        voiceId: '',
+      }
+    : {
+        id,
+        type: 'rest',
+        ...(type === 'spacer' && { kind: 'spacer' }),
+        duration: { length },
+        voiceId: '',
+      };
 
 beforeAll(() => {
   Element.setTextMeasurementCanvas(measurementCanvasStub);
@@ -128,5 +186,103 @@ describe('engraveScore', () => {
     noteStartInsets({ spacing: { clefOnEachSystem: true } }).forEach((inset) =>
       expect(inset).toBeGreaterThan(bare)
     );
+  });
+
+  it.each<{ name: string; attachments?: NoteAttachment[] }>([
+    { name: 'beamed 32nds' },
+    {
+      // A context wider than the last one binds the squeeze, not the last.
+      name: '32nds with a lyric before the last',
+      attachments: [
+        { id: 'lyric', ownerId: 'n30', type: 'lyric', text: 'syllable' },
+      ],
+    },
+  ])(
+    'draws a bar of $name wider than the page inside the note area',
+    ({ attachments }) => {
+      // At minimum spacing this bar needs about twice the 320 page.
+      const { commands, itemsLayout } = engraveSingleMeasure(
+        [
+          Array.from({ length: 32 }, (_, index) =>
+            item(`n${index}`, 'note', '32')
+          ),
+        ],
+        { attachments }
+      );
+      const { staveNoteEndX } = itemsLayout.measures[0]!;
+      const drawnXs: number[] = [];
+
+      JSON.stringify(commands, (key, value) => {
+        if (key === 'x') {
+          drawnXs.push(value);
+        }
+        return value;
+      });
+
+      expect(Math.max(...drawnXs)).toBeLessThanOrEqual(staveNoteEndX);
+      Object.values(itemsLayout.items).forEach(({ x, width }) =>
+        expect(x + width).toBeLessThanOrEqual(staveNoteEndX)
+      );
+    }
+  );
+
+  it.each([
+    { name: '32 32nds', length: '32' as const, count: 32, squeezed: true },
+    { name: '4 quarters', length: 'q' as const, count: 4, squeezed: false },
+  ])(
+    'reports noteSpacingScale for a bar of $name: $squeezed',
+    ({ length, count, squeezed }) => {
+      const { itemsLayout } = engraveSingleMeasure(
+        [
+          Array.from({ length: count }, (_, index) =>
+            item(`n${index}`, 'note', length)
+          ),
+        ],
+        {}
+      );
+      const { noteSpacingScale } = itemsLayout.measures[0]!;
+
+      if (squeezed) {
+        expect(noteSpacingScale).toBeGreaterThan(0);
+        expect(noteSpacingScale).toBeLessThan(1);
+      } else {
+        expect(noteSpacingScale).toBeUndefined();
+      }
+    }
+  );
+
+  it.each<{ name: string; voices: VoiceItem[][]; centred: boolean }>([
+    { name: 'alone', voices: [[item('r', 'rest', 'w')]], centred: true },
+    {
+      name: 'over a spacer voice',
+      voices: [
+        [item('r', 'rest', 'w')],
+        ['s0', 's1', 's2', 's3'].map((id) => item(id, 'spacer', 'q')),
+      ],
+      centred: true,
+    },
+    {
+      name: 'beside a note in its voice',
+      voices: [[item('r', 'rest', 'h'), item('n', 'note', 'h')]],
+      centred: false,
+    },
+    {
+      name: "beside another voice's notes",
+      voices: [
+        ['a', 'b', 'c', 'd'].map((id) => item(id, 'note', 'q')),
+        [item('r', 'rest', 'w')],
+      ],
+      centred: false,
+    },
+  ])('a rest $name is centred in the bar: $centred', ({ voices, centred }) => {
+    const { itemsLayout } = engraveSingleMeasure(voices, { lines: 1 });
+    const { staveNoteStartX, staveNoteEndX } = itemsLayout.measures[0]!;
+    const offCentre = Math.abs(
+      itemsLayout.items.r!.headCenterX - (staveNoteStartX + staveNoteEndX) / 2
+    );
+
+    // VexFlow centres within the span left of the last tick's width, so a
+    // spacer voice's last tick moves the rest by half a spacer.
+    expect(offCentre < 5).toBe(centred);
   });
 });

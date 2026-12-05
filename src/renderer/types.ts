@@ -288,6 +288,12 @@ export interface ScoreMeasureItemsLayout {
    * read the drawn line from here. Always emitted by the renderer.
    */
   visibleLineYs?: number[];
+  /**
+   * Factor the measure's note spacing was compressed by to fit its note area;
+   * absent when uncompressed. Re-engrave at a smaller `render.scale` to avoid
+   * the crowding.
+   */
+  noteSpacingScale?: number;
 }
 
 /** Geometry of one drawn tempo mark, same space as {@link ScoreItemsLayout}. */
