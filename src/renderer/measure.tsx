@@ -14,7 +14,9 @@ import {
   resolveGroupStaves,
 } from './scoreParsing';
 import {
+  alignNoteStarts,
   applyMeasureModifiers,
+  getFormatReferenceStave,
   resolveMeasureModifiers,
 } from './measureModifiers';
 import { mergeNoteBounds, mergeY } from './measureBounds';
@@ -274,6 +276,9 @@ function measureStaffVerticalBounds({
         resolvedState
       )
   );
+
+  alignNoteStarts(renderedStaves);
+
   const staffIndexById = new Map(
     staves.map((staff, staffIndex) => [staff.id, staffIndex])
   );
@@ -310,8 +315,8 @@ function measureStaffVerticalBounds({
     }
   );
 
-  if (allVoices.length > 0 && renderedStaves[0]) {
-    formatter.formatToStave(allVoices, renderedStaves[0]);
+  if (allVoices.length > 0 && renderedStaves.length > 0) {
+    formatter.formatToStave(allVoices, getFormatReferenceStave(renderedStaves));
   }
 
   staffMeasurementContexts.forEach(

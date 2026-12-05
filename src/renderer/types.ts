@@ -258,8 +258,8 @@ export interface ScoreItemBounds {
 
 /**
  * Geometry of one rendered stave of a measure. Entries of the same measure
- * share `x`/`width`, but note bounds are per stave — clef and time signature
- * can differ between the staves of a group.
+ * share `x`/`width` and `staveNoteStartX` (notes of a group start after its
+ * widest clef, key and time signature block); `staveNoteEndX` is per stave.
  */
 export interface ScoreMeasureItemsLayout {
   groupId: string;
@@ -270,7 +270,7 @@ export interface ScoreMeasureItemsLayout {
   x: number;
   /** Stave width. */
   width: number;
-  /** X where notes may start on this stave (after its clef/meter). */
+  /** X where notes start, shared by every stave of the measure's group. */
   staveNoteStartX: number;
   /** X where the note area of this stave ends. */
   staveNoteEndX: number;

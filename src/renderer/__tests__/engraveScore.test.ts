@@ -9,7 +9,15 @@ import { createHash } from 'crypto';
 import { Skia } from 'react-native-skia';
 import { Element } from 'vexflow';
 
-import type { NoteAttachment, Score, StaffLines, VoiceItem } from '../../state';
+import type {
+  KeySignature,
+  Measure,
+  NoteAttachment,
+  Score,
+  Staff,
+  StaffLines,
+  VoiceItem,
+} from '../../state';
 import { engraveScore } from '../engraveScore';
 import type { ScoreRendererOptions } from '../types';
 import { fakeFontProvider, measurementCanvasStub } from './stubs';
@@ -212,6 +220,83 @@ describe('engraveScore', () => {
       expect(glyphs('\ue262')).toHaveLength(2 * systemStarts.length);
       expect(drawnIn('\ue050')).toEqual(systemStarts.map(() => 1));
       expect(drawnIn('\ue262')).toEqual(systemStarts.map(() => 2));
+    }
+  );
+
+  it.each<{
+    name: string;
+    top: Pick<Staff, 'defaultClef'> & Pick<Measure, 'leftModifiers'>;
+    keySignature?: KeySignature;
+  }>([
+    {
+      name: 'a time signature',
+      top: { defaultClef: 'treble', leftModifiers: { showMeter: true } },
+    },
+    {
+      name: 'a key signature',
+      top: { defaultClef: 'treble' },
+      keySignature: { tonic: 'E' },
+    },
+    {
+      name: 'a lone repeat-begin barline',
+      top: {
+        defaultClef: 'treble',
+        leftModifiers: { showClef: false, startBarline: 'repeat-begin' },
+      },
+    },
+  ])(
+    'lines up same-tick notes across staves when one carries $name',
+    ({ top, keySignature }) => {
+      const staff = (
+        id: string,
+        { defaultClef, leftModifiers }: typeof top,
+        order: number
+      ): Staff => ({
+        id,
+        order,
+        defaultClef,
+        measures: [
+          {
+            id: `${id}-m`,
+            number: 1,
+            leftModifiers,
+            voices: [
+              {
+                id: `${id}-v`,
+                index: 0,
+                items: Array.from({ length: 4 }, (_, index) => ({
+                  ...item(`${id}-${index}`, 'note', 'q'),
+                  voiceId: `${id}-v`,
+                })),
+              },
+            ],
+          },
+        ],
+      });
+      const { itemsLayout } = engraveScore({
+        score: {
+          id: 'aligned-staves',
+          defaults: { meter: { beats: 4, beatUnit: 4 }, keySignature },
+          staffGroups: [
+            { id: 'group', role: 'section', staffIds: ['top', 'bottom'] },
+          ],
+          staves: [
+            staff('top', top, 0),
+            staff('bottom', { defaultClef: 'percussion' }, 1),
+          ],
+        },
+        defaultFont: 'Bravura',
+        fontManager: fakeFontProvider as never,
+        width: WIDTH,
+      });
+      const [topMeasure, bottomMeasure] = itemsLayout.measures;
+
+      expect(topMeasure!.staveNoteStartX).toBe(bottomMeasure!.staveNoteStartX);
+      [0, 1, 2, 3].forEach((index) =>
+        expect(itemsLayout.items[`top-${index}`]!.x).toBeCloseTo(
+          itemsLayout.items[`bottom-${index}`]!.x
+        )
+      );
     }
   );
 

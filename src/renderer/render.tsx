@@ -15,7 +15,9 @@ import type {
   ScoreLayoutPlan,
 } from './layout';
 import {
+  alignNoteStarts,
   applyMeasureModifiers,
+  getFormatReferenceStave,
   resolveMeasureModifiers,
 } from './measureModifiers';
 import { indexAttachmentsByOwner, makeVFVoice } from './scoreParsing';
@@ -194,7 +196,7 @@ function renderMeasure(
       staff.lines
     );
 
-    applyMeasureModifiers(
+    return applyMeasureModifiers(
       stave,
       resolveMeasureModifiers(
         measure,
@@ -203,9 +205,11 @@ function renderMeasure(
       ),
       resolvedState
     );
-    stave.setContext(ctx).draw();
-    return stave;
   });
+
+  alignNoteStarts(renderedStaves);
+  renderedStaves.forEach((stave) => stave.setContext(ctx).draw());
+
   const renderedStaveByStaffId = new Map(
     group.staves.map((staff, staffIndex) => [
       staff.id,
@@ -232,9 +236,6 @@ function renderMeasure(
   let noteSpacingScale = 1;
 
   if (allVoices.length > 0) {
-    // Format against the stave with the narrowest note area, so notes never
-    // overrun a stave whose clef or time signature pushes its note start
-    // further right.
     const referenceStave = getFormatReferenceStave(renderedStaves);
     formatter.formatToStave(allVoices, referenceStave);
 
@@ -304,16 +305,6 @@ function centreMeasureRest(
   if (visible.length === 1 && visible[0]!.item.type === 'rest') {
     visible[0]!.note.setCenterAlignment(true);
   }
-}
-
-/**
- * The stave with the narrowest note area — formatting to it keeps notes
- * inside every stave of the group.
- */
-function getFormatReferenceStave(renderedStaves: Stave[]): Stave {
-  return renderedStaves.reduce((reference, stave) =>
-    stave.getNoteStartX() > reference.getNoteStartX() ? stave : reference
-  );
 }
 
 /**

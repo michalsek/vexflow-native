@@ -125,6 +125,26 @@ export function applyMeasureModifiers(
   return stave;
 }
 
+/**
+ * Starts the notes of every stave at the widest begin-modifier block, as
+ * VexFlow's `System` does, so same-tick notes line up across a staff group.
+ */
+export function alignNoteStarts(staves: Stave[]) {
+  const noteStartX = Math.max(...staves.map((stave) => stave.getNoteStartX()));
+
+  staves.forEach((stave) => stave.setNoteStartX(noteStartX));
+}
+
+/**
+ * The stave with the smallest note-end x (a repeat-end barline on one stave
+ * narrows it); formatting to it keeps notes inside every stave of the group.
+ */
+export function getFormatReferenceStave(staves: Stave[]): Stave {
+  return staves.reduce((reference, stave) =>
+    stave.getNoteEndX() < reference.getNoteEndX() ? stave : reference
+  );
+}
+
 /** Major-key VexFlow spec for the key's accidentals, respelt enharmonically beyond 7 sharps/flats. */
 export function keySignatureToVFSpec(keySignature: KeySignature): string {
   const { tonic, accidental, mode = 'major' } = keySignature;
