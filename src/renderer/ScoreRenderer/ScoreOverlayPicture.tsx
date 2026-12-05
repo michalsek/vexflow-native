@@ -1,24 +1,30 @@
 import { useEffect, useMemo } from 'react';
-import { Picture, type SkPicture } from 'react-native-skia';
-import { useDerivedValue, useSharedValue } from 'react-native-reanimated';
+import { Picture } from 'react-native-skia';
+import {
+  startMapper,
+  stopMapper,
+  useAnimatedReaction,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 
 import type { VexflowRecordingCommand } from '../../base';
-import { isVexflowNativeDebugEnabled } from '../../shared/debug';
-import type {
-  OverlayFontManagerSlot,
-  OverlayProfileState,
-  PictureDisposalState,
-  ScoreOverlayPictureProps,
-} from './types';
+import FontManager from '../../base/FontManager';
 import {
+  disposeRetiredPictures,
+  NO_PICTURES,
+  retirePicture,
+} from '../../base/pictureRetirement';
+import { isVexflowNativeDebugEnabled } from '../../shared/debug';
+import type { OverlayRecordSample, ScoreOverlayPictureProps } from './types';
+import {
+  addOverlayProfileSample,
   createScorePictureWorklet,
-  disposeOverlayPictures,
+  EMPTY_OVERLAY_PROFILE,
+  flushOverlayProfile,
   getEmptyOverlayPicture,
-  getOverlayFontManager,
-  logOverlayProfile,
   nowMsWorklet,
-  retireOverlayPicture,
 } from './utils';
 
 /**
@@ -35,81 +41,136 @@ export default function ScoreOverlayPicture({
   fontManager,
   groupIndex,
   itemStyleOverrides,
+  scoreId,
 }: ScoreOverlayPictureProps) {
   const emptyPicture = useMemo(getEmptyOverlayPicture, []);
-  // A FontManager instance cannot be serialized into a worklet closure, so
-  // each runtime lazily constructs its own in this slot (never crossing
-  // runtimes) — its SkFont caches still persist across onsets.
-  const fontManagerSlot = useSharedValue<OverlayFontManagerSlot>({
-    manager: null,
-  });
-  const disposal = useSharedValue<PictureDisposalState>({
-    prev: null,
-    pending: [],
-  });
-  const profile = useSharedValue<OverlayProfileState>({
-    windowStartMs: 0,
-    maxMs: 0,
-    count: 0,
-  });
-  // Read on JS and captured: the debug singleton lives on the JS runtime, so
-  // a toggle takes effect on the overlay's next render.
+  const picture = useSharedValue(emptyPicture);
+  const sample = useSharedValue<OverlayRecordSample | null>(null);
+  const retirement = useSharedValue(NO_PICTURES);
+  const profile = useSharedValue(EMPTY_OVERLAY_PROFILE);
+  // The debug singleton lives on the JS runtime, so a toggle takes effect on
+  // the overlay's next render.
   const enableProfiling = isVexflowNativeDebugEnabled();
+  // A worklets context object: each runtime builds its own from this literal,
+  // so the FontManager (not serializable) never crosses runtimes.
+  const replayFontManager = useMemo(
+    () => ({
+      __workletContextObject: true,
+      instance: null as FontManager | null,
+      get() {
+        return (this.instance ??= new FontManager(fontManager, defaultFont));
+      },
+    }),
+    [defaultFont, fontManager]
+  );
 
-  const picture = useDerivedValue<SkPicture>(() => {
-    const overrides = itemStyleOverrides.value;
+  // A mapper rather than a derived value: no recording on JS at mount, and the
+  // declared outputs order Skia's Picture mapper after it within a frame.
+  useEffect(() => {
+    const mapperId = startMapper(
+      () => {
+        'worklet';
 
-    let commands: VexflowRecordingCommand[] | null = null;
-    for (const groupId in overrides) {
-      const group = groupIndex[groupId];
-      if (group != null) {
-        (commands ??= []).push(...group);
-      }
-    }
+        const overrides = itemStyleOverrides.value;
+        let commands: VexflowRecordingCommand[] | null = null;
+        for (const groupId in overrides) {
+          const group = groupIndex[groupId];
+          if (group != null) {
+            (commands ??= []).push(...group);
+          }
+        }
 
-    if (commands == null) {
-      retireOverlayPicture(disposal, null);
-      return emptyPicture;
-    }
+        if (commands == null) {
+          picture.value = emptyPicture;
+          return;
+        }
 
-    const start = enableProfiling ? nowMsWorklet() : 0;
-    const next = createScorePictureWorklet({
-      contentSize,
-      defaultFont,
-      fontManager,
-      recordedCommands: commands,
-      replayFontManager: getOverlayFontManager(
-        fontManagerSlot,
-        fontManager,
-        defaultFont
-      ),
-      styleOverrides: overrides,
-    });
+        const start = enableProfiling ? nowMsWorklet() : 0;
+        const next = createScorePictureWorklet({
+          contentSize,
+          defaultFont,
+          fontManager,
+          recordedCommands: commands,
+          replayFontManager: replayFontManager.get(),
+          scoreId,
+          styleOverrides: overrides,
+        });
+        if (enableProfiling) {
+          const end = nowMsWorklet();
+          sample.value = {
+            commandCount: commands.length,
+            durationMs: end - start,
+            atMs: end,
+          };
+        }
+        picture.value = next;
+      },
+      [itemStyleOverrides],
+      [picture as SharedValue]
+    );
 
-    if (enableProfiling) {
-      logOverlayProfile(profile, commands.length, nowMsWorklet() - start);
-    }
-
-    retireOverlayPicture(disposal, next);
-    return next;
+    return () => stopMapper(mapperId);
   }, [
     contentSize,
     defaultFont,
-    disposal,
     emptyPicture,
     enableProfiling,
     fontManager,
-    fontManagerSlot,
     groupIndex,
     itemStyleOverrides,
-    profile,
+    picture,
+    replayFontManager,
+    sample,
+    scoreId,
   ]);
+
+  useAnimatedReaction(
+    () => picture.value,
+    (next, previous) => {
+      if (next === previous) {
+        return;
+      }
+
+      if (next === emptyPicture) {
+        retirement.value = retirePicture(retirement.value, null);
+        profile.value = flushOverlayProfile(profile.value, scoreId);
+        return;
+      }
+
+      retirement.value = retirePicture(retirement.value, next);
+
+      const recorded = sample.value;
+      if (enableProfiling && recorded != null) {
+        profile.value = addOverlayProfileSample(
+          profile.value,
+          scoreId,
+          recorded.commandCount,
+          recorded.durationMs,
+          recorded.atMs
+        );
+      }
+    },
+    [
+      emptyPicture,
+      enableProfiling,
+      picture,
+      profile,
+      retirement,
+      sample,
+      scoreId,
+    ]
+  );
 
   useEffect(() => {
     return () => {
-      scheduleOnUI(disposeOverlayPictures, disposal);
+      scheduleOnUI(() => {
+        'worklet';
+
+        retirement.value = disposeRetiredPictures(retirement.value);
+        profile.value = flushOverlayProfile(profile.value, scoreId);
+      });
     };
-  }, [disposal]);
+  }, [profile, retirement, scoreId]);
 
   return <Picture picture={picture} />;
 }

@@ -1,4 +1,4 @@
-import type { SkPicture, SkTypefaceFontProvider } from 'react-native-skia';
+import type { SkTypefaceFontProvider } from 'react-native-skia';
 import type { GestureType } from 'react-native-gesture-handler';
 import type { SharedValue } from 'react-native-reanimated';
 
@@ -28,6 +28,7 @@ export interface CreateScorePictureParams {
   fontManager: SkTypefaceFontProvider;
   recordedCommands: readonly VexflowRecordingCommand[];
   replayFontManager?: FontManager;
+  scoreId: string;
   styleOverrides?: ScoreItemStyleOverrides;
 }
 
@@ -37,21 +38,22 @@ export interface ScoreOverlayPictureProps {
   fontManager: SkTypefaceFontProvider;
   groupIndex: VexflowRecordingGroupIndex;
   itemStyleOverrides: NonNullable<ScoreRendererProps['itemStyleOverrides']>;
+  scoreId: string;
 }
 
-export interface PictureDisposalState {
-  /** The current picture; null while none is shown (or the shared blank one). */
-  prev: SkPicture | null;
-  /** Superseded pictures awaiting disposal, oldest first. */
-  pending: SkPicture[];
-}
-
-export interface OverlayFontManagerSlot {
-  manager: FontManager | null;
+export interface OverlayRecordSample {
+  commandCount: number;
+  durationMs: number;
+  /** When the recording finished. */
+  atMs: number;
 }
 
 export interface OverlayProfileState {
-  windowStartMs: number;
-  maxMs: number;
+  /** First sample of the open window; null while it is empty. */
+  windowStartMs: number | null;
   count: number;
+  totalMs: number;
+  maxMs: number;
+  /** Command count of the latest sample. */
+  commandCount: number;
 }

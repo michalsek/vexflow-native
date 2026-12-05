@@ -1,12 +1,5 @@
-import {
-  Skia,
-  type SkPicture,
-  type SkTypefaceFontProvider,
-  type Transforms3d,
-} from 'react-native-skia';
-import type { SharedValue } from 'react-native-reanimated';
+import { Skia, type SkPicture, type Transforms3d } from 'react-native-skia';
 
-import FontManager from '../../base/FontManager';
 import { renderVexflowRecordingCommands } from '../../base/VexflowRecordingReplay';
 import { isVexflowNativeDebugEnabled } from '../../shared/debug';
 import { insets, renderOptions, spacing } from '../constants';
@@ -18,16 +11,10 @@ import type {
   Viewport,
 } from '../types';
 import { createVisibleViewport } from '../viewport';
-import type {
-  CreateScorePictureParams,
-  OverlayFontManagerSlot,
-  OverlayProfileState,
-  PictureDisposalState,
-} from './types';
+import type { CreateScorePictureParams, OverlayProfileState } from './types';
 
-// The reanimated plugin rewrites 'worklet' function declarations into
-// non-hoisted assignments, so nowMsWorklet must precede the worklets below
-// that call it.
+// The worklets plugin rewrites 'worklet' function declarations into
+// non-hoisted assignments, so a worklet must precede the worklets calling it.
 export function nowMsWorklet(): number {
   'worklet';
 
@@ -39,6 +26,8 @@ function nowMs(): number {
 }
 
 function roundMs(value: number): number {
+  'worklet';
+
   return Math.round(value * 10) / 10;
 }
 
@@ -58,6 +47,7 @@ export function createScorePicture({
   fontManager,
   recordedCommands,
   replayFontManager,
+  scoreId,
   styleOverrides,
 }: CreateScorePictureParams) {
   try {
@@ -68,6 +58,7 @@ export function createScorePicture({
       fontManager,
       recordedCommands,
       replayFontManager,
+      scoreId,
       styleOverrides,
     });
 
@@ -75,6 +66,7 @@ export function createScorePicture({
       commandCount: recordedCommands.length,
       contentSize,
       durationMs: nowMs() - start,
+      scoreId,
     });
 
     return picture;
@@ -149,24 +141,6 @@ export function createPictureTransform(
   return transform;
 }
 
-/**
- * Runtime-local lazy FontManager: worklets cannot copy a class instance into
- * a closure, so each runtime constructs its own on first use and keeps it in
- * the slot (slot contents never cross runtimes; only the initial `null` is
- * serialized).
- */
-export function getOverlayFontManager(
-  slot: SharedValue<OverlayFontManagerSlot>,
-  fontProvider: SkTypefaceFontProvider,
-  defaultFont: string
-): FontManager {
-  'worklet';
-
-  const state = slot.value;
-
-  return (state.manager ??= new FontManager(fontProvider, defaultFont));
-}
-
 let emptyOverlayPicture: SkPicture | null = null;
 
 /**
@@ -184,123 +158,78 @@ export function getEmptyOverlayPicture(): SkPicture {
   return emptyOverlayPicture;
 }
 
-/**
- * Two-generation deferred disposal: react-native-skia commits the Canvas tree
- * asynchronously, so a retiring picture may still be referenced by the
- * committed Picture node or a commit in flight. Only pictures two
- * supersessions old are disposed. `next === null` marks a frame without an
- * owned picture (none, or the shared blank one), which never enters the ring.
- */
-export function retirePicture(
-  state: PictureDisposalState,
-  next: SkPicture | null
-) {
+export const EMPTY_OVERLAY_PROFILE: OverlayProfileState = {
+  windowStartMs: null,
+  count: 0,
+  totalMs: 0,
+  maxMs: 0,
+  commandCount: 0,
+};
+
+/** Logs a non-empty profile window and starts a new one. */
+export function flushOverlayProfile(
+  state: OverlayProfileState,
+  scoreId: string
+): OverlayProfileState {
   'worklet';
 
-  if (state.prev === next) {
-    return;
-  }
-
-  if (state.prev != null) {
-    state.pending.push(state.prev);
-
-    while (state.pending.length > 2) {
-      state.pending.shift()?.dispose();
-    }
-  }
-
-  state.prev = next;
-}
-
-/** Disposes the superseded pictures only; the current one stays alive. */
-export function disposeRetiredPictures(state: PictureDisposalState) {
-  'worklet';
-
-  for (const pending of state.pending) {
-    pending.dispose();
-  }
-  state.pending.length = 0;
-}
-
-export function disposePictures(state: PictureDisposalState) {
-  'worklet';
-
-  disposeRetiredPictures(state);
-
-  state.prev?.dispose();
-  state.prev = null;
-}
-
-export function retireOverlayPicture(
-  disposal: SharedValue<PictureDisposalState>,
-  next: SkPicture | null
-) {
-  'worklet';
-
-  if (typeof _WORKLET === 'undefined' || !_WORKLET) {
-    // The mapper's seed run happens on JS against a copy of the state; writes
-    // here would never be seen by the UI runtime, so skip tracking entirely
-    // (leaks at most one picture per mapper re-creation).
-    return;
-  }
-
-  retirePicture(disposal.value, next);
-}
-
-export function disposeOverlayPictures(
-  disposal: SharedValue<PictureDisposalState>
-) {
-  'worklet';
-
-  disposePictures(disposal.value);
-}
-
-/** Throttled (≤1/s) UI-thread record timing; debug flag only. */
-export function logOverlayProfile(
-  profile: SharedValue<OverlayProfileState>,
-  commandCount: number,
-  durationMs: number
-) {
-  'worklet';
-
-  const stats = profile.value;
-  stats.count += 1;
-
-  if (durationMs > stats.maxMs) {
-    stats.maxMs = durationMs;
-  }
-
-  const now = nowMsWorklet();
-
-  if (now - stats.windowStartMs < 1000) {
-    return;
+  if (state.count === 0) {
+    return state;
   }
 
   console.info('[ScoreRenderer] overlay profile', {
-    commandCount,
-    maxMs: Math.round(stats.maxMs * 10) / 10,
-    count: stats.count,
+    scoreId,
+    commandCount: state.commandCount,
+    count: state.count,
+    totalMs: roundMs(state.totalMs),
+    meanMs: roundMs(state.totalMs / state.count),
+    maxMs: roundMs(state.maxMs),
   });
 
-  stats.windowStartMs = now;
-  stats.maxMs = 0;
-  stats.count = 0;
+  return EMPTY_OVERLAY_PROFILE;
+}
+
+/** Throttled (≤1/s) record timing; the window opens at its first sample. */
+export function addOverlayProfileSample(
+  state: OverlayProfileState,
+  scoreId: string,
+  commandCount: number,
+  durationMs: number,
+  atMs: number
+): OverlayProfileState {
+  'worklet';
+
+  const windowStartMs = state.windowStartMs ?? atMs;
+  const next = {
+    windowStartMs,
+    count: state.count + 1,
+    totalMs: state.totalMs + durationMs,
+    maxMs: Math.max(state.maxMs, durationMs),
+    commandCount,
+  };
+
+  return atMs - windowStartMs < 1000
+    ? next
+    : flushOverlayProfile(next, scoreId);
 }
 
 function logScorePictureProfile({
   commandCount,
   contentSize,
   durationMs,
+  scoreId,
 }: {
   commandCount: number;
   contentSize: RendererSize;
   durationMs: number;
+  scoreId: string;
 }) {
   if (!isVexflowNativeDebugEnabled()) {
     return;
   }
 
   console.info('[ScoreRenderer] picture profile', {
+    scoreId,
     contentSize,
     commandCount,
     durationMs: roundMs(durationMs),
