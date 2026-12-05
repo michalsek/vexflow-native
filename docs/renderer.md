@@ -75,9 +75,8 @@ On the first pass with a non-empty viewport the callbacks fire in the order
 
 ## Page spacing
 
-Opt-in `options.spacing` fields for page-like documents. Lengths are content
-units (VexFlow units before `render.scale`; a five-line staff is 40 tall).
-Left unset, the output is unchanged.
+`options.spacing` fields for page-like documents. Lengths are content units
+(VexFlow units before `render.scale`; a five-line staff is 40 tall).
 
 - `firstSystemIndent` (`document`; default 0): the first system of each staff
   group starts this much later and is narrower by the same amount.
@@ -89,10 +88,11 @@ Left unset, the output is unchanged.
   system of each staff group at its intrinsic width instead of stretching it
   to the full line; a one-system score counts as its own last system.
   `documentEven` never stretches a partial last system.
-- `clefOnEachSystem` (default `false`): draws the clef on the first measure
-  of every system, not only on the first measure of the score. Line breaking
-  reserves the clef's width; `leftModifiers.showClef: false` on a measure
-  still hides it.
+- `clefOnEachSystem` (default `true`): draws the clef and key signature on
+  the first measure of every system, as engraving convention repeats them
+  (the time signature is not repeated). Line breaking reserves their width;
+  `false` draws them on the first measure of the score only. A measure's
+  explicit `leftModifiers.showClef` / `showKeySignature` still wins.
 
 ## Engraving without a view
 

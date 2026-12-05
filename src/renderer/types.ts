@@ -172,9 +172,11 @@ export interface ScoreSpacing {
    */
   lastSystemFill: 'justify' | 'natural';
   /**
-   * Draw the clef on the first measure of every system instead of the first
-   * measure of the score only; line breaking reserves its width. A measure
-   * with `leftModifiers.showClef: false` still hides it. Default false.
+   * Draw the clef and key signature on the first measure of every system, as
+   * engraving convention repeats them; line breaking reserves their width.
+   * `false` draws them on the first measure of the score only. A measure's
+   * explicit `leftModifiers.showClef` / `showKeySignature` still wins.
+   * Default true.
    */
   clefOnEachSystem: boolean;
 }

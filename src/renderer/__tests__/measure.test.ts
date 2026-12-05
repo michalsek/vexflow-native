@@ -15,6 +15,7 @@ import {
 
 import type {
   Direction,
+  KeySignature,
   Measure,
   Meter,
   Note,
@@ -244,18 +245,28 @@ describe('measureScore', () => {
       );
     });
 
-    it('measures the system-start clef of a later measure only with clefOnEachSystem', () => {
-      const score = makeTwoMeasureScore({});
-      const [first, second] = measureScore(score, {
-        ...TEST_OPTIONS,
-        spacing: { ...TEST_OPTIONS.spacing, clefOnEachSystem: true },
-      }).measures;
+    it('measures the system-start clef and key of a later measure only with clefOnEachSystem', () => {
+      const systemStartWidths = (
+        clefOnEachSystem: boolean,
+        keySignature?: KeySignature
+      ) =>
+        measureScore(
+          {
+            ...makeTwoMeasureScore({}),
+            defaults: { meter: { beats: 4, beatUnit: 4 }, keySignature },
+          },
+          {
+            ...TEST_OPTIONS,
+            spacing: { ...TEST_OPTIONS.spacing, clefOnEachSystem },
+          }
+        ).measures.map((measure) => measure.systemStartModifierWidth);
+      const [first, clefOnly] = systemStartWidths(true);
+      const [, clefAndKey] = systemStartWidths(true, { tonic: 'E' });
 
-      expect(first!.systemStartClefWidth).toBeUndefined();
-      expect(second!.systemStartClefWidth).toBeGreaterThan(0);
-      expect(
-        measureScore(score, TEST_OPTIONS).measures[1]!.systemStartClefWidth
-      ).toBeUndefined();
+      expect(first).toBeUndefined();
+      expect(clefOnly).toBeGreaterThan(0);
+      expect(clefAndKey).toBeGreaterThan(clefOnly!);
+      expect(systemStartWidths(false, { tonic: 'E' })[1]).toBeUndefined();
     });
 
     it('widens the measure for a repeat-begin start barline', () => {
@@ -294,11 +305,11 @@ describe('measureScore', () => {
           defaults: { ...score.defaults, keySignature: { tonic: 'E' } },
         };
       };
-      const plain = measureScore(withKey(), TEST_OPTIONS);
-      const keyed = measureScore(
-        withKey({ showKeySignature: true }),
+      const plain = measureScore(
+        withKey({ showKeySignature: false }),
         TEST_OPTIONS
       );
+      const keyed = measureScore(withKey(), TEST_OPTIONS);
 
       expect(keyed.measures[0]!.intrinsicNoteWidth).toBeGreaterThan(
         plain.measures[0]!.intrinsicNoteWidth

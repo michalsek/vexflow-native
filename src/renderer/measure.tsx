@@ -43,9 +43,9 @@ export interface MeasuredMeasure {
   intrinsicNoteWidth: number;
   /**
    * Extra width the measure needs when it starts a system and
-   * `spacing.clefOnEachSystem` adds its clef; absent = 0.
+   * `spacing.clefOnEachSystem` adds its clef and key signature; absent = 0.
    */
-  systemStartClefWidth?: number;
+  systemStartModifierWidth?: number;
 }
 
 export interface MeasuredScore {
@@ -148,9 +148,9 @@ export function measureScore(
       );
 
       try {
-        // Clef and time signature sit before the note area, so the intrinsic
-        // width must include them or an empty measure with a time signature
-        // measures ~0 wide and the signature clips.
+        // Clef, key and time signature sit before the note area, so the
+        // intrinsic width must include them or an empty measure with a time
+        // signature measures ~0 wide and the signature clips.
         const leftModifierWidth = measureLeftModifierWidth(
           staffMeasurementContexts
         );
@@ -159,8 +159,10 @@ export function measureScore(
             ? formatter.preCalculateMinTotalWidth(allVoices) *
               Math.max(1, minIntrinsicSizeMultiplier)
             : 0) + leftModifierWidth;
-        const systemStartClefWidth =
+        // The first measure already shows the system-start modifiers.
+        const systemStartModifierWidth =
           clefOnEachSystem &&
+          measureIndex > 0 &&
           measureLeftModifierWidth(
             staffMeasurementContexts.map((context) => ({
               ...context,
@@ -187,7 +189,7 @@ export function measureScore(
           staffBounds,
           ...(tempoMarkBaselines ? { tempoMarkBaselines } : {}),
           intrinsicNoteWidth,
-          ...(systemStartClefWidth ? { systemStartClefWidth } : {}),
+          ...(systemStartModifierWidth ? { systemStartModifierWidth } : {}),
         });
       } catch (error) {
         throw new Error(

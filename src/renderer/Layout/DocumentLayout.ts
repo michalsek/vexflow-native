@@ -41,13 +41,14 @@ export function resolveDocumentEvenMeasureWidth(
     Math.floor(availableWidth / widestMeasure)
   );
 
-  // A clef added at a system start has to fit the equal measure width too.
+  // A clef and key signature added at a system start have to fit the equal
+  // measure width too.
   while (
     measuresPerFullLine > 1 &&
     measuredScore.measures.some(
       (measure) =>
         measure.measureIndex % measuresPerFullLine === 0 &&
-        measure.intrinsicNoteWidth + (measure.systemStartClefWidth ?? 0) >
+        measure.intrinsicNoteWidth + (measure.systemStartModifierWidth ?? 0) >
           availableWidth / measuresPerFullLine
     )
   ) {
@@ -286,5 +287,5 @@ function getMeasureLineWidth(measure: MeasuredGroupMeasure): number {
 }
 
 function getSystemStartWidth(measure: MeasuredGroupMeasure): number {
-  return getMeasureLineWidth(measure) + (measure.systemStartClefWidth ?? 0);
+  return getMeasureLineWidth(measure) + (measure.systemStartModifierWidth ?? 0);
 }

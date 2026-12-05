@@ -56,9 +56,9 @@ const DEFAULT_ENGRAVING = {
   sha256: '7d9fc82b2923d2425d7074c68709900a00bfe2e51904e388000b88ca0aef65df',
 };
 
-const engrave = (options?: ScoreRendererOptions) =>
+const engrave = (options?: ScoreRendererOptions, score = SCORE) =>
   engraveScore({
-    score: SCORE,
+    score,
     defaultFont: 'Bravura',
     fontManager: fakeFontProvider as never,
     options,
@@ -131,12 +131,12 @@ beforeAll(() => {
 });
 
 describe('engraveScore', () => {
-  it('engraves the defaults exactly as before the page spacing options', () => {
+  it('engraves first-measure-only modifiers exactly as before the page spacing options', () => {
     const {
       commands,
       contentSize,
       itemsLayout: { tempoMarks, ...itemsLayout },
-    } = engrave();
+    } = engrave({ spacing: { clefOnEachSystem: false } });
     const rounded = JSON.stringify(
       { commands, contentSize, itemsLayout },
       (_key, value) =>
@@ -169,24 +169,51 @@ describe('engraveScore', () => {
     });
   });
 
-  it('draws the clef at every system start with clefOnEachSystem', () => {
-    const noteStartInsets = (options?: ScoreRendererOptions) => {
-      const { systems, itemsLayout } = engrave(options);
+  it.each([
+    { clefOnEachSystem: true, modifiedSystems: 'every system' },
+    { clefOnEachSystem: false, modifiedSystems: 'the first system' },
+  ])(
+    'clefOnEachSystem $clefOnEachSystem draws the clef and key at the start of $modifiedSystems',
+    ({ clefOnEachSystem }) => {
+      const { commands, systems, itemsLayout } = engrave(
+        { spacing: { clefOnEachSystem } },
+        {
+          ...SCORE,
+          defaults: { ...SCORE.defaults, keySignature: { tonic: 'D' } },
+        }
+      );
+      const glyphs = (text: string) =>
+        commands.flatMap((command) =>
+          command.type === 'fillText' && command.text === text ? [command] : []
+        );
+      const systemStarts = systems
+        .slice(0, clefOnEachSystem ? undefined : 1)
+        .map(
+          (system) =>
+            itemsLayout.measures.find(
+              ({ measureIndex }) => measureIndex === system.measureIndices[0]
+            )!
+        );
+      const drawnIn = (text: string) =>
+        systemStarts.map(
+          ({ x, y, height, staveNoteStartX }) =>
+            glyphs(text).filter(
+              (glyph) =>
+                glyph.x >= x &&
+                glyph.x < staveNoteStartX &&
+                glyph.y >= y &&
+                glyph.y <= y + height
+            ).length
+        );
 
-      return systems.slice(1).map((system) => {
-        const measure = itemsLayout.measures.find(
-          ({ measureIndex }) => measureIndex === system.measureIndices[0]
-        )!;
-
-        return measure.staveNoteStartX - measure.x;
-      });
-    };
-    const bare = Math.max(...noteStartInsets());
-
-    noteStartInsets({ spacing: { clefOnEachSystem: true } }).forEach((inset) =>
-      expect(inset).toBeGreaterThan(bare)
-    );
-  });
+      expect(systems.length).toBeGreaterThan(1);
+      // SMuFL gClef and accidentalSharp; D major carries two sharps.
+      expect(glyphs('\ue050')).toHaveLength(systemStarts.length);
+      expect(glyphs('\ue262')).toHaveLength(2 * systemStarts.length);
+      expect(drawnIn('\ue050')).toEqual(systemStarts.map(() => 1));
+      expect(drawnIn('\ue262')).toEqual(systemStarts.map(() => 2));
+    }
+  );
 
   it.each<{ name: string; attachments?: NoteAttachment[] }>([
     { name: 'beamed 32nds' },

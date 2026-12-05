@@ -82,15 +82,17 @@ keep their stem directions through beaming.
 ## Measure modifiers
 
 `leftModifiers` / `rightModifiers` are tri-state per measure (`true` shows,
-`false` hides, `undefined` = default):
+`false` hides, `undefined` = default). "System starts" is the first measure of
+the score and of every later system; `spacing.clefOnEachSystem: false` (see
+[renderer](renderer.md#page-spacing)) narrows it to the first measure only:
 
-| Field              | Default            | Notes                                                                             |
-| ------------------ | ------------------ | --------------------------------------------------------------------------------- |
-| `showClef`         | first measure only | `false` hides it there too                                                        |
-| `showMeter`        | hidden             |                                                                                   |
-| `showKeySignature` | hidden             | never drawn on a `percussion` clef                                                |
-| `startBarline`     | `'single'`         | renders only `'single'` and `'repeat-begin'`; every other value draws as a single |
-| `endBarline`       | `'single'`         | renders every value except `'repeat-begin'` (drawn as a single line)              |
+| Field              | Default       | Notes                                                                             |
+| ------------------ | ------------- | --------------------------------------------------------------------------------- |
+| `showClef`         | system starts | `false` hides it there too                                                        |
+| `showMeter`        | hidden        |                                                                                   |
+| `showKeySignature` | system starts | never drawn on a `percussion` clef                                                |
+| `startBarline`     | `'single'`    | renders only `'single'` and `'repeat-begin'`; every other value draws as a single |
+| `endBarline`       | `'single'`    | renders every value except `'repeat-begin'` (drawn as a single line)              |
 
 ## Directions
 

@@ -67,22 +67,22 @@ const END_BARLINE_TYPES: Record<Barline, BarlineType> = {
 
 /**
  * Resolves the tri-state measure modifiers: `true` shows, `false` hides,
- * `undefined` falls back to the default (clef on the first measure, and on
- * a measure that `startsSystemWithClef`; meter and key signature hidden,
- * single barlines).
+ * `undefined` falls back to the default (clef and key signature on the first
+ * measure and on a measure that `repeatsSystemStart`; meter hidden, single
+ * barlines).
  */
 export function resolveMeasureModifiers(
   measure: Pick<Measure, 'leftModifiers' | 'rightModifiers'>,
   measureIndex: number,
-  startsSystemWithClef = false
+  repeatsSystemStart = false
 ): ResolvedMeasureModifiers {
   const { leftModifiers, rightModifiers } = measure;
+  const showsBeginModifiers = measureIndex === 0 || repeatsSystemStart;
 
   return {
-    showClef:
-      leftModifiers?.showClef ?? (measureIndex === 0 || startsSystemWithClef),
+    showClef: leftModifiers?.showClef ?? showsBeginModifiers,
     showMeter: leftModifiers?.showMeter ?? false,
-    showKeySignature: leftModifiers?.showKeySignature ?? false,
+    showKeySignature: leftModifiers?.showKeySignature ?? showsBeginModifiers,
     startBarline: leftModifiers?.startBarline ?? 'single',
     endBarline: rightModifiers?.endBarline ?? 'single',
   };
