@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { Platform } from 'react-native';
 import { Picture } from 'react-native-skia';
 import {
   startMapper,
@@ -150,15 +151,17 @@ export default function ScoreOverlayPicture({
         );
       }
     },
-    [
-      emptyPicture,
-      enableProfiling,
-      picture,
-      profile,
-      retirement,
-      sample,
-      scoreId,
-    ]
+    Platform.select({
+      web: [
+        emptyPicture,
+        enableProfiling,
+        picture,
+        profile,
+        retirement,
+        sample,
+        scoreId,
+      ],
+    })
   );
 
   useEffect(() => {

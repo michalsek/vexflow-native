@@ -1,4 +1,5 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import { RoundedRect, Skia, type SkRRect } from 'react-native-skia';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
 
@@ -102,19 +103,21 @@ const ScorePlayhead: React.FC<ScorePlayheadProps> = ({
         style.width,
         style.borderRadius
       ),
-    [
-      contentSize,
-      playhead,
-      rendererType,
-      scrollOffset,
-      style.borderRadius,
-      style.width,
-      viewportSize,
-    ]
+    Platform.select({
+      web: [
+        contentSize,
+        playhead,
+        rendererType,
+        scrollOffset,
+        style.borderRadius,
+        style.width,
+        viewportSize,
+      ],
+    })
   );
   const opacity = useDerivedValue(
     () => (playhead.value ? style.opacity : 0),
-    [playhead, style.opacity]
+    Platform.select({ web: [playhead, style.opacity] })
   );
 
   return <RoundedRect rect={rect} color={style.color} opacity={opacity} />;

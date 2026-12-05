@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo } from 'react';
 import {
+  Platform,
   StyleSheet,
   View,
   type LayoutChangeEvent,
@@ -68,7 +69,7 @@ const ScoreScrollbar: React.FC<ScoreScrollbarProps> = ({
           transform: [{ translateY: thumbOffset }],
           width: 6,
         };
-  }, [axis]);
+  }, Platform.select({ web: [axis] }));
 
   const scrollbarGesture = useMemo(
     () =>
