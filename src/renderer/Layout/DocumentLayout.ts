@@ -11,6 +11,7 @@ import { getSystemGap } from './LayoutMetrics';
 import {
   resolveSystemVerticalLayout,
   resolveUniformSystemVerticalLayout,
+  resolveVerseBaselines,
 } from './VerticalSpacing';
 
 type DocumentLine = {
@@ -113,6 +114,7 @@ export function layoutDocumentEvenGroup(
         group.staves.length,
         options.spacing.staffGap
       );
+    const verseBaselines = resolveVerseBaselines(chunk, group.staves.length);
     let cursorX = origin.x;
 
     systems.push({
@@ -139,6 +141,7 @@ export function layoutDocumentEvenGroup(
         width: equalMeasureWidth,
         height: verticalLayout.height,
         staffYOffsets: verticalLayout.staffYOffsets,
+        ...(verseBaselines ? { verseBaselines } : {}),
         systemIndex,
       });
 
@@ -196,6 +199,10 @@ export function layoutDocumentGroup(
       group.staves.length,
       options.spacing.staffGap
     );
+    const verseBaselines = resolveVerseBaselines(
+      line.measures,
+      group.staves.length
+    );
     const systemX = origin.x + line.indent;
     let cursorX = systemX;
 
@@ -225,6 +232,7 @@ export function layoutDocumentGroup(
         width,
         height: verticalLayout.height,
         staffYOffsets: verticalLayout.staffYOffsets,
+        ...(verseBaselines ? { verseBaselines } : {}),
         systemIndex,
       });
 

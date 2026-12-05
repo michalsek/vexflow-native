@@ -1,3 +1,5 @@
+import { layoutVerseLines, mergeVerseLines } from '../lyrics';
+import type { VerseBaselines } from '../lyrics';
 import type { StaffVerticalBounds } from '../measureBounds';
 import type { MeasuredGroupMeasure } from '../layout';
 import {
@@ -86,25 +88,56 @@ function shiftBelowOrigin(
   };
 }
 
+/** Each staff's bounds over `measures`, its verse lines merged, not placed. */
+function mergeStaffBounds(
+  measures: MeasuredGroupMeasure[],
+  staffCount: number
+): StaffVerticalBounds[] {
+  return Array.from({ length: staffCount }, (_, staffIndex) =>
+    measures
+      .map((measure) => measure.staffBounds[staffIndex])
+      .filter((staffBounds): staffBounds is StaffVerticalBounds =>
+        Boolean(staffBounds)
+      )
+      .reduce<StaffVerticalBounds>((merged, staffBounds) => {
+        const lyrics = mergeVerseLines(merged.lyrics, staffBounds.lyrics);
+
+        return {
+          top: Math.min(merged.top, staffBounds.top),
+          bottom: Math.max(merged.bottom, staffBounds.bottom),
+          ...(lyrics ? { lyrics } : {}),
+        };
+      }, defaultStaffBounds())
+  );
+}
+
+/** Each staff's extent in a system, down to its last verse line. */
 function resolveStaffBounds(
   measures: MeasuredGroupMeasure[],
   staffCount: number
 ): StaffVerticalBounds[] {
-  return Array.from({ length: staffCount }, (_, staffIndex) => {
-    const bounds = measures
-      .map((measure) => measure.staffBounds[staffIndex])
-      .filter((staffBounds): staffBounds is StaffVerticalBounds =>
-        Boolean(staffBounds)
-      );
+  return mergeStaffBounds(measures, staffCount).map(
+    ({ top, bottom, lyrics }) => ({
+      top,
+      bottom: lyrics ? layoutVerseLines(bottom, lyrics).bottom : bottom,
+    })
+  );
+}
 
-    return bounds.reduce(
-      (merged, staffBounds) => ({
-        top: Math.min(merged.top, staffBounds.top),
-        bottom: Math.max(merged.bottom, staffBounds.bottom),
-      }),
-      defaultStaffBounds()
-    );
-  });
+/**
+ * Verse-line baselines of each staff in the system formed by `measures`, the
+ * lines level across the system; undefined when no staff has lyrics.
+ */
+export function resolveVerseBaselines(
+  measures: MeasuredGroupMeasure[],
+  staffCount: number
+): Array<VerseBaselines | undefined> | undefined {
+  const baselines = mergeStaffBounds(measures, staffCount).map(
+    ({ bottom, lyrics }) =>
+      lyrics ? layoutVerseLines(bottom, lyrics).baselines : undefined
+  );
+
+  return baselines.some(Boolean) ? baselines : undefined;
 }
 
 function resolveRawStaffYOffsets(

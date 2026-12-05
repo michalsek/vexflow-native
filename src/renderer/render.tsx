@@ -22,6 +22,7 @@ import {
 } from './measureModifiers';
 import { indexAttachmentsByOwner, makeVFVoice } from './scoreParsing';
 import { itemLayoutOf } from './itemLayout';
+import { placeLyrics } from './lyrics';
 import { hasNoteHeads } from './noteModifiers';
 import { applyFixedNoteSpacing, squeezeNoteSpacing } from './noteSpacing';
 import { applyStaffLines, visibleLineYs } from './stave';
@@ -210,11 +211,8 @@ function renderMeasure(
   alignNoteStarts(renderedStaves);
   renderedStaves.forEach((stave) => stave.setContext(ctx).draw());
 
-  const renderedStaveByStaffId = new Map(
-    group.staves.map((staff, staffIndex) => [
-      staff.id,
-      renderedStaves[staffIndex],
-    ])
+  const staffIndexById = new Map(
+    group.staves.map((staff, staffIndex) => [staff.id, staffIndex])
   );
 
   renderStaffConnectors(ctx, group, renderedStaves, options);
@@ -222,13 +220,17 @@ function renderMeasure(
   staffRenderArtifacts.forEach(({ voiceArtifacts }) => {
     voiceArtifacts.forEach(({ items, notes, ownerStaffId }) => {
       items.forEach((item, index) => {
-        const targetStave =
-          renderedStaveByStaffId.get(item.targetStaffId ?? ownerStaffId) ??
-          renderedStaveByStaffId.get(ownerStaffId);
+        const staffIndex =
+          staffIndexById.get(item.targetStaffId ?? ownerStaffId) ??
+          staffIndexById.get(ownerStaffId);
+        const note = notes[index];
 
-        if (targetStave) {
-          notes[index]?.setStave(targetStave);
+        if (staffIndex === undefined || !note) {
+          return;
         }
+
+        note.setStave(renderedStaves[staffIndex]!);
+        placeLyrics(note, measurePlan.verseBaselines?.[staffIndex]);
       });
     });
   });

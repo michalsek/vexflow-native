@@ -25,6 +25,7 @@ import type {
   Pitch,
 } from '../state';
 import { renderOptions } from './constants';
+import { Lyric, verseOf } from './lyrics';
 import { durationToVF, pitchToVFKey } from './vfKeys';
 
 /**
@@ -64,8 +65,6 @@ const DYNAMIC_GLYPHS: Record<Dynamic, string> = {
 const DYNAMIC_FONT_SIZE = 30;
 
 const ANNOTATION_FONT = { size: 10, weight: 'bold' };
-
-const LYRIC_FONT = { size: 10, weight: 'normal' };
 
 const DIRECTION_FONT = { size: 11, weight: 'bold' };
 
@@ -141,13 +140,14 @@ function verticalJustification(placement: 'above' | 'below') {
 }
 
 function byVerse(left: LyricAttachment, right: LyricAttachment) {
-  return (left.verse ?? -Infinity) - (right.verse ?? -Infinity);
+  return verseOf(left) - verseOf(right);
 }
 
 /**
  * Attaches the owner's marks to a VexFlow note in a fixed order regardless of
  * the attachments' order: articulations, annotations, dynamics, lyrics (by
- * verse), grace notes. Same-side marks stack outward in that order.
+ * verse), grace notes. Same-side marks stack outward in that order, except
+ * lyrics, which sit on their staff's verse lines (`lyrics.ts`).
  */
 export function applyNoteModifiers(
   note: StaveNote,
@@ -203,11 +203,10 @@ export function applyNoteModifiers(
     )
     .sort(byVerse)
     .forEach((attachment) => {
-      const lyric = new VFAnnotation(attachment.text);
-
-      lyric.setFont({ family: textFontFamily, ...LYRIC_FONT });
-      lyric.setVerticalJustification(AnnotationVerticalJustify.BOTTOM);
-      note.addModifier(lyric, 0);
+      note.addModifier(
+        new Lyric(attachment.text, verseOf(attachment), textFontFamily),
+        0
+      );
     });
 
   for (const attachment of attachments) {
