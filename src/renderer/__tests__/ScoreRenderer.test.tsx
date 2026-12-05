@@ -102,6 +102,7 @@ function loadScoreRendererModule() {
     memo: jest.fn((component: unknown) => component),
     useCallback: jest.fn((factory: () => unknown) => factory),
     useEffect: mockUseEffect,
+    useId: jest.fn(() => 'overlay-id'),
     useMemo: jest.fn((factory: () => unknown) => factory()),
     useRef: mockUseRef,
     useState: jest.fn(() => [viewportState, mockSetViewportSize]),
@@ -218,6 +219,8 @@ afterEach(() => {
   jest.restoreAllMocks();
   jest.clearAllMocks();
   jest.resetModules();
+  delete (globalThis as { __vexflowNativeReplayFontManagers?: unknown })
+    .__vexflowNativeReplayFontManagers;
 });
 
 describe('ScoreRenderer picture cache helpers', () => {
@@ -491,6 +494,39 @@ describe('ScoreRenderer picture cache helpers', () => {
     expect(module.mockStartMapper.mock.lastCall?.[2]).toContain(
       overlay.props.picture
     );
+  });
+
+  it('replays override writes with one FontManager until unmount', () => {
+    const module = loadScoreRendererModule();
+    const cmdA = { type: 'fillPath', groupId: 'item-1' };
+    const commands = [cmdA];
+    module.mockUseScoreRecording.mockReturnValue({
+      commands,
+      groupIndex: { 'item-1': [cmdA] },
+      layoutPlan: { contentSize: { width: 393, height: 612 } },
+      itemsLayout: makeItemsLayoutFixture(),
+    } as never);
+    const itemStyleOverrides = {
+      value: { 'item-1': { fillColor: '#22C55E' } } as Record<string, unknown>,
+    };
+    const runOverlay = mountOverlay(
+      module,
+      renderToMountedOverlay(module, itemStyleOverrides)
+    );
+    const overlayFontManagers = () =>
+      module.mockRenderVexflowRecordingCommands.mock.calls
+        .filter((call) => call[1] !== commands)
+        .map((call) => call[5]);
+
+    runOverlay();
+    itemStyleOverrides.value = { 'item-1': { fillColor: '#EF4444' } };
+    runOverlay();
+    module.unmountScoreRenderer();
+    runOverlay();
+
+    const [first, second, afterUnmount] = overlayFontManagers();
+    expect(second).toBe(first);
+    expect(afterUnmount).not.toBe(first);
   });
 
   it('effect cleanup keeps the current overlay picture alive', () => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useId, useMemo } from 'react';
 import { Platform } from 'react-native';
 import { Picture } from 'react-native-skia';
 import {
@@ -11,7 +11,6 @@ import {
 import { scheduleOnUI } from 'react-native-worklets';
 
 import type { VexflowRecordingCommand } from '../../base';
-import FontManager from '../../base/FontManager';
 import {
   disposeRetiredPictures,
   NO_PICTURES,
@@ -25,7 +24,9 @@ import {
   EMPTY_OVERLAY_PROFILE,
   flushOverlayProfile,
   getEmptyOverlayPicture,
+  getReplayFontManager,
   nowMsWorklet,
+  releaseReplayFontManager,
 } from './utils';
 
 /**
@@ -52,18 +53,7 @@ export default function ScoreOverlayPicture({
   // The debug singleton lives on the JS runtime, so a toggle takes effect on
   // the overlay's next render.
   const enableProfiling = isVexflowNativeDebugEnabled();
-  // A worklets context object: each runtime builds its own from this literal,
-  // so the FontManager (not serializable) never crosses runtimes.
-  const replayFontManager = useMemo(
-    () => ({
-      __workletContextObject: true,
-      instance: null as FontManager | null,
-      get() {
-        return (this.instance ??= new FontManager(fontManager, defaultFont));
-      },
-    }),
-    [defaultFont, fontManager]
-  );
+  const replayFontManagerKey = useId();
 
   // A mapper rather than a derived value: no recording on JS at mount, and the
   // declared outputs order Skia's Picture mapper after it within a frame.
@@ -92,7 +82,11 @@ export default function ScoreOverlayPicture({
           defaultFont,
           fontManager,
           recordedCommands: commands,
-          replayFontManager: replayFontManager.get(),
+          replayFontManager: getReplayFontManager(
+            replayFontManagerKey,
+            fontManager,
+            defaultFont
+          ),
           scoreId,
           styleOverrides: overrides,
         });
@@ -110,7 +104,10 @@ export default function ScoreOverlayPicture({
       [picture as SharedValue]
     );
 
-    return () => stopMapper(mapperId);
+    return () => {
+      stopMapper(mapperId);
+      scheduleOnUI(releaseReplayFontManager, replayFontManagerKey);
+    };
   }, [
     contentSize,
     defaultFont,
@@ -120,7 +117,7 @@ export default function ScoreOverlayPicture({
     groupIndex,
     itemStyleOverrides,
     picture,
-    replayFontManager,
+    replayFontManagerKey,
     sample,
     scoreId,
   ]);

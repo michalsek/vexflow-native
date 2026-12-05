@@ -1,5 +1,11 @@
-import { Skia, type SkPicture, type Transforms3d } from 'react-native-skia';
+import {
+  Skia,
+  type SkPicture,
+  type SkTypefaceFontProvider,
+  type Transforms3d,
+} from 'react-native-skia';
 
+import FontManager from '../../base/FontManager';
 import { renderVexflowRecordingCommands } from '../../base/VexflowRecordingReplay';
 import { isVexflowNativeDebugEnabled } from '../../shared/debug';
 import { insets, renderOptions, spacing } from '../constants';
@@ -74,6 +80,34 @@ export function createScorePicture({
     console.error('ScoreRenderer picture render failed', error);
     throw error;
   }
+}
+
+type ReplayFontManagerRegistry = {
+  __vexflowNativeReplayFontManagers?: Record<string, FontManager>;
+};
+
+/** The replay FontManager for `key` on the calling runtime, built on first
+ * use. An instance never crosses runtimes, so each runtime keeps its own and
+ * its SkFont caches survive between replays. */
+export function getReplayFontManager(
+  key: string,
+  fontProvider: SkTypefaceFontProvider,
+  defaultFont: string
+): FontManager {
+  'worklet';
+
+  const managers = ((
+    globalThis as ReplayFontManagerRegistry
+  ).__vexflowNativeReplayFontManagers ??= {});
+
+  return (managers[key] ??= new FontManager(fontProvider, defaultFont));
+}
+
+export function releaseReplayFontManager(key: string): void {
+  'worklet';
+
+  delete (globalThis as ReplayFontManagerRegistry)
+    .__vexflowNativeReplayFontManagers?.[key];
 }
 
 export function createScorePictureWorklet({
