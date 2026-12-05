@@ -202,7 +202,9 @@ export interface RenderOptions {
   /**
    * Font family list for the text drawn on a score: annotations, lyrics and
    * text directions. A family the font provider holds is taken from it;
-   * otherwise the system font manager resolves the list. Default
+   * otherwise the system font manager resolves the list. Without system fonts
+   * (CanvasKit on the web) a list naming no provider family draws with the
+   * built-in Academico face, VexFlow's default text font. Default
    * `Arial, Helvetica, sans-serif`.
    */
   textFontFamily: string;

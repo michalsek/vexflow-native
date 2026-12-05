@@ -18,10 +18,24 @@ const host = <T extends { __typename__: string }>(
 export const BlendMode = names<typeof RNSkia.BlendMode>();
 export const ClipOp = names<typeof RNSkia.ClipOp>();
 export const FontSlant = names<typeof RNSkia.FontSlant>();
-export const FontWeight = names<typeof RNSkia.FontWeight>();
 export const FontWidth = names<typeof RNSkia.FontWidth>();
 export const PaintStyle = names<typeof RNSkia.PaintStyle>();
 export const StrokeCap = names<typeof RNSkia.StrokeCap>();
+
+/** Numeric as in skia, so weights compare by value. */
+export enum FontWeight {
+  Invisible = 0,
+  Thin = 100,
+  ExtraLight = 200,
+  Light = 300,
+  Normal = 400,
+  Medium = 500,
+  SemiBold = 600,
+  Bold = 700,
+  ExtraBold = 800,
+  Black = 900,
+  ExtraBlack = 1000,
+}
 
 export const Canvas = 'Canvas';
 export const Group = 'Group';
@@ -44,6 +58,7 @@ export const pictureRecorder = {
 
 export const Skia = {
   Color: jest.fn((color: string) => `color:${color}`),
+  Data: { fromBase64: jest.fn() },
   Font: jest.fn(),
   FontMgr: { System: jest.fn() },
   ImageFilter: {
@@ -83,6 +98,7 @@ export const Skia = {
     MakeDash: jest.fn(() => host<RNSkia.SkPathEffect>('PathEffect')),
   },
   PictureRecorder: jest.fn(() => pictureRecorder),
+  Typeface: { MakeFreeTypeFaceFromData: jest.fn() },
   RRectXY: jest.fn((rect: unknown, rx: number, ry: number) => ({
     rect,
     rx,

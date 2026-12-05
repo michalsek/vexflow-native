@@ -8,6 +8,10 @@ import {
 } from '../../__tests__/skiaMock';
 import FontManager from '../FontManager';
 
+jest.mock('../builtInTextFont', () => ({
+  builtInTextTypeface: (weight: number) => ({ source: 'built-in', weight }),
+}));
+
 const mockSkiaFont = Skia.Font;
 const mockSystemFontMgr = Skia.FontMgr.System;
 
@@ -139,45 +143,81 @@ describe('FontManager', () => {
     expect(mockSkiaFont).toHaveBeenCalledTimes(2);
   });
 
-  it('falls back to a system typeface when the provider has none of the requested families', () => {
-    const fontProvider = createFontProvider(['DefaultFamily']);
-    const manager = new FontManager(fontProvider as never, 'DefaultFamily');
-    const typeface = { name: 'Helvetica-Bold' };
-    const matchFamilyStyle = jest.fn((family: string) =>
-      family === 'Helvetica' ? typeface : null
-    );
-
-    mockSystemFontMgr.mockReturnValue({ matchFamilyStyle });
-    mockSkiaFont.mockReturnValue({ typeface, size: 13 });
-
-    expect(
-      manager.createSkFont(
-        { family: 'Arial, Helvetica', size: 10 } as FontInfo,
-        undefined,
-        'bold'
-      )
-    ).toEqual({ typeface, size: 13 });
-    expect(matchFamilyStyle).toHaveBeenCalledTimes(2);
-    expect(fontProvider.matchFamilyStyle).not.toHaveBeenCalled();
+  const knownTo = (families: string[]) => () => ({
+    countFamilies: () => families.length,
+    matchFamilyStyle: (family: string) =>
+      families.includes(family) ? { source: 'system', family } : null,
   });
-
-  it('keeps the provider default when the OS knows none of the families either', () => {
-    const fontProvider = createFontProvider(['DefaultFamily']);
-    const manager = new FontManager(fontProvider as never, 'DefaultFamily');
-
-    mockSystemFontMgr.mockReturnValue({
-      matchFamilyStyle: jest.fn(() => null),
-    });
-    mockSkiaFont.mockReturnValue({ size: 13 });
-    manager.createSkFont('Missing', 10);
-
-    expect(fontProvider.matchFamilyStyle).toHaveBeenCalledWith(
-      'DefaultFamily',
-      {
-        weight: FontWeight.Normal,
-        slant: FontSlant.Upright,
-        width: FontWidth.Normal,
-      }
-    );
+  const noSystemFonts = () => ({
+    countFamilies: () => 0,
+    matchFamilyStyle: () => {
+      throw new Error('no fonts');
+    },
   });
+  const systemThrows = () => {
+    throw new Error('unsupported');
+  };
+
+  it.each([
+    [
+      'a provider family',
+      'Missing, Academico',
+      400,
+      knownTo(['Missing']),
+      { family: 'Academico' },
+    ],
+    [
+      'a system family',
+      'Arial, Helvetica',
+      400,
+      knownTo(['Helvetica']),
+      { source: 'system', family: 'Helvetica' },
+    ],
+    [
+      'a family the system lacks',
+      'Missing',
+      400,
+      knownTo(['Helvetica']),
+      { family: 'DefaultFamily' },
+    ],
+    [
+      'no system fonts',
+      'Arial, Helvetica',
+      400,
+      noSystemFonts,
+      { source: 'built-in', weight: FontWeight.Normal },
+    ],
+    [
+      'no system fonts, bold',
+      'Arial',
+      'bold',
+      noSystemFonts,
+      { source: 'built-in', weight: FontWeight.Bold },
+    ],
+    [
+      'no system font manager',
+      'Arial',
+      400,
+      systemThrows,
+      { source: 'built-in', weight: FontWeight.Normal },
+    ],
+    [
+      'no system fonts, music font',
+      'Missing, DefaultFamily',
+      400,
+      noSystemFonts,
+      { family: 'DefaultFamily' },
+    ],
+  ])(
+    'resolves a typeface for %s',
+    (_case, family, weight, systemFontMgr, expected) => {
+      const fontProvider = createFontProvider(['DefaultFamily', 'Academico']);
+      const manager = new FontManager(fontProvider as never, 'DefaultFamily');
+
+      mockSystemFontMgr.mockImplementation(systemFontMgr);
+      manager.createSkFont({ family, size: 10 } as FontInfo, undefined, weight);
+
+      expect(mockSkiaFont.mock.calls[0]?.[0]).toMatchObject(expected);
+    }
+  );
 });

@@ -44,9 +44,11 @@ overrides driven from the UI thread.
     tick engraved x positions are a pure function of time. Default `false`.
   - `textFontFamily`: font family list for the text drawn on a score —
     annotations, lyrics and text directions. A family the font provider holds
-    is taken from it; otherwise the system font manager resolves the list, so
-    name a provider family where there are no system fonts (CanvasKit on the
-    web). Default `Arial, Helvetica, sans-serif`.
+    is taken from it; otherwise the system font manager resolves the list.
+    The web (CanvasKit) has no system fonts, so there a list naming no
+    provider family draws with the built-in Academico face (VexFlow's default
+    text font, regular and bold); name a provider family for another face.
+    Default `Arial, Helvetica, sans-serif`.
 - `scrollEnabled` / `showScrollbars`: pan scrolling and overflow scrollbars,
   both default `true`.
 - `scrollOffset`: optional controlled Reanimated shared value for the scroll

@@ -6,6 +6,7 @@ import type {
   SkTypeface,
   SkTypefaceFontProvider,
 } from 'react-native-skia';
+import { builtInTextTypeface } from './builtInTextFont';
 
 interface ResolvedFont {
   family: string;
@@ -165,11 +166,28 @@ export default class FontManager {
     return matched;
   }
 
-  /** A system typeface for the first requested family the OS knows, walking
-   * the list in order until a provider family is reached — so a requested
-   * family the OS knows wins over a later provider family; null when the OS
-   * knows none of them, or when the provider has the first one. */
-  private matchSystemTypeface(
+  /** The OS font manager, or null where there is none to ask (CanvasKit on
+   * the web gives an empty one). */
+  private systemFonts(): SkFontMgr | null {
+    if (this.systemFontMgr === undefined) {
+      try {
+        const fontMgr = Skia.FontMgr.System();
+        this.systemFontMgr = fontMgr.countFamilies() > 0 ? fontMgr : null;
+      } catch {
+        this.systemFontMgr = null;
+      }
+    }
+
+    return this.systemFontMgr;
+  }
+
+  /** A typeface from outside the provider, for a request the provider has
+   * none of the families of: the system typeface for the first requested
+   * family the OS knows, walking the list in order until a provider family is
+   * reached — so a requested family the OS knows wins over a later provider
+   * family; without system fonts, the built-in text face unless the provider
+   * has a requested family; null otherwise. */
+  private matchFallbackTypeface(
     font: string | FontInfo | undefined,
     style: { weight: FontWeight; slant: FontSlant; width: FontWidth }
   ): SkTypeface | null {
@@ -177,24 +195,21 @@ export default class FontManager {
       return null;
     }
 
-    if (this.systemFontMgr === undefined) {
-      try {
-        this.systemFontMgr = Skia.FontMgr.System();
-      } catch {
-        this.systemFontMgr = null;
-      }
+    const families = this.getFamiliesFromFont(font);
+    const systemFontMgr = this.systemFonts();
+
+    if (!systemFontMgr) {
+      return families.some((family) => this.registeredFamily(family) != null)
+        ? null
+        : builtInTextTypeface(style.weight);
     }
 
-    if (!this.systemFontMgr) {
-      return null;
-    }
-
-    for (const family of this.getFamiliesFromFont(font)) {
+    for (const family of families) {
       if (this.registeredFamily(family) != null) {
         return null;
       }
       try {
-        const typeface = this.systemFontMgr.matchFamilyStyle(family, style);
+        const typeface = systemFontMgr.matchFamilyStyle(family, style);
         if (typeface) {
           return typeface;
         }
@@ -251,7 +266,7 @@ export default class FontManager {
     }
 
     const typeface =
-      this.matchSystemTypeface(font, fontStyle) ??
+      this.matchFallbackTypeface(font, fontStyle) ??
       this.fontProvider.matchFamilyStyle(family, fontStyle);
 
     if (!typeface) {
