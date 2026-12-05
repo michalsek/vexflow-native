@@ -1,7 +1,12 @@
 import type React from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, Group, Picture, Skia } from 'react-native-skia';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useDerivedValue } from 'react-native-reanimated';
 
@@ -224,22 +229,27 @@ const ScoreRenderer: React.FC<ScoreRendererProps> = ({
 
   const { scrollOffset } = scrollState;
 
-  const pictureTransform = useDerivedValue(() => {
-    return createPictureTransform(
-      scrollOffset.value,
-      effectiveRendererType,
-      { width: viewportSize.width, height: viewportSize.height },
-      viewContentSize,
-      scale
-    );
-  }, [
-    effectiveRendererType,
-    scale,
-    scrollOffset,
-    viewContentSize,
-    viewportSize.height,
-    viewportSize.width,
-  ]);
+  const pictureTransform = useDerivedValue(
+    () => {
+      return createPictureTransform(
+        scrollOffset.value,
+        effectiveRendererType,
+        { width: viewportSize.width, height: viewportSize.height },
+        viewContentSize,
+        scale
+      );
+    },
+    Platform.select({
+      web: [
+        effectiveRendererType,
+        scale,
+        scrollOffset,
+        viewContentSize,
+        viewportSize.height,
+        viewportSize.width,
+      ],
+    })
+  );
 
   return (
     <View style={[styles.container, backgroundStyle]}>

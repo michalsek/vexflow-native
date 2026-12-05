@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { Platform } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import {
   cancelAnimation,
@@ -51,7 +52,9 @@ export function useScoreScroll({
         viewportSizeValue.value,
         contentSizeValue.value
       ),
-    [contentSizeValue, rendererType, viewportSizeValue]
+    Platform.select({
+      web: [contentSizeValue, rendererType, viewportSizeValue],
+    })
   );
 
   useAnimatedReaction(
@@ -63,7 +66,7 @@ export function useScoreScroll({
         scrollOffset.value = nextOffset;
       }
     },
-    [maxScrollValue, scrollOffset]
+    Platform.select({ web: [maxScrollValue, scrollOffset] })
   );
 
   const panGesture = useMemo(

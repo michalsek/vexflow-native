@@ -108,6 +108,11 @@ function loadScoreRendererModule() {
   }));
 
   jest.doMock('react-native', () => ({
+    Platform: {
+      OS: 'ios',
+      select: (specifics: Record<string, unknown>) =>
+        specifics.ios ?? specifics.native ?? specifics.default,
+    },
     StyleSheet: {
       create: (styles: unknown) => styles,
       flatten: (styles: unknown) =>
