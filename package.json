@@ -35,13 +35,6 @@
   "files": [
     "src",
     "lib",
-    "react-native.config.js",
-    "!ios/build",
-    "!android/build",
-    "!android/gradle",
-    "!android/gradlew",
-    "!android/gradlew.bat",
-    "!android/local.properties",
     "!**/__tests__",
     "!**/__fixtures__",
     "!**/__mocks__",
@@ -54,7 +47,7 @@
     "typecheck": "tsc",
     "lint": "eslint src example --ext .js,.ts,.tsx",
     "lint:fix": "yarn lint --fix",
-    "format": "prettier --write README.md package.json \"docs/*.md\" \"src/**/*.{ts,tsx}\"",
+    "format": "prettier --write README.md package.json \"docs/*.md\" \"src/**/*.{ts,tsx}\" CONTRIBUTING.md \"example/src/**/*.{ts,tsx}\" \"example/*.{js,ts,tsx}\"",
     "test": "jest",
     "docs:api": "typedoc",
     "release": "release-it --only-version"
@@ -104,7 +97,6 @@
     "react-native-skia": "3.6.3",
     "react-native-worklets": "0.10.1",
     "release-it": "^19.0.4",
-    "turbo": "^2.5.6",
     "typedoc": "0.28.20",
     "typescript": "^5.9.2",
     "vexflow": "^5.0.0"
