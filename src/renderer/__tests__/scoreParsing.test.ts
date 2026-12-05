@@ -12,6 +12,7 @@ import {
   Annotation as VFAnnotation,
   AnnotationVerticalJustify,
   Beam,
+  Element,
   Formatter,
   Fraction as VFFraction,
   GraceNote as VFGraceNote,
@@ -53,6 +54,7 @@ import {
   voiceItemToStaveNote,
 } from '../scoreParsing';
 import { durationToVF, pitchToVFKey } from '../vfKeys';
+import { measurementCanvasStub } from './stubs';
 
 const TEST_SCORE: Score = {
   id: 'score-parsing-test',
@@ -117,6 +119,9 @@ function makeVoice(id: string, items: VoiceItem[]): Voice {
     items,
   };
 }
+
+// Module scope: some describe bodies build staves at collection time.
+Element.setTextMeasurementCanvas(measurementCanvasStub);
 
 beforeAll(() => {
   // Parenthesis.setNote parses the note font via Font.fromCSSString, which
@@ -1319,12 +1324,25 @@ describe('makeVFVoice', () => {
   });
 });
 
+const zeroWidthMeasurementCanvas = {
+  getContext: () => ({
+    measureText: () => ({
+      width: 0,
+      actualBoundingBoxAscent: 0,
+      actualBoundingBoxDescent: 0,
+    }),
+  }),
+} as unknown as HTMLCanvasElement;
+
 /* Pins the VexFlow 5 notehead-span getters that back headCenterX, using real
- * StaveNote/GhostNote instances. Jest has no text canvas, so glyph widths are
- * 0 and the span degenerates to a point — this suite pins the API identities
- * and the degenerate-span fallback; the span-derived center path is covered
- * by the mocked geometry in render.test.ts. */
+ * StaveNote/GhostNote instances: the API identities and the degenerate-span
+ * fallback; the span-derived center path is covered by the mocked geometry in
+ * render.test.ts. */
 describe('notehead span geometry (VexFlow 5, real formatting)', () => {
+  afterEach(() => {
+    Element.setTextMeasurementCanvas(measurementCanvasStub);
+  });
+
   const formatItems = (items: VoiceItem[]) => {
     const voice: Voice = {
       id: 'head-span-voice',
@@ -1385,7 +1403,8 @@ describe('notehead span geometry (VexFlow 5, real formatting)', () => {
     }
   });
 
-  it('falls back to the notional notehead center when the measured span degenerates (jest has no font metrics)', () => {
+  it('falls back to the notional notehead center when the measured span degenerates', () => {
+    Element.setTextMeasurementCanvas(zeroWidthMeasurementCanvas);
     const notes = formatItems([
       quarterNote('hs-n1'),
       quarterNote('hs-n2'),
@@ -1401,8 +1420,7 @@ describe('notehead span geometry (VexFlow 5, real formatting)', () => {
       // With glyph width 0 the span collapses onto the tick x, which the
       // resolver must treat as nonsensical.
       expect(staveNote.getNoteHeadEndX()).toBe(staveNote.getNoteHeadBeginX());
-      // The fallback centers a NOTIONAL notehead at the block's left edge —
-      // under jest the measured notehead width is 0, so it collapses to x.
+      // The fallback centers a NOTIONAL notehead at the block's left edge.
       expect(resolveItemHeadCenterX(staveNote, x, width)).toBe(
         x + Math.min(width, noteheadWidth()) / 2
       );

@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from '@jest/globals';
 import {
   Annotation as VFAnnotation,
   AnnotationVerticalJustify,
+  Element,
   Font,
   GhostNote,
   StaveNote,
@@ -11,6 +12,7 @@ import type { Modifier } from 'vexflow';
 import { installVexflowReactNativeFallbacks } from '../../base/setupVexflowReactNative';
 import type { Direction, Dynamic, NoteAttachment } from '../../state';
 import { applyMeasureDirections, applyNoteModifiers } from '../noteModifiers';
+import { measurementCanvasStub } from './stubs';
 import type { Mark } from './stubs';
 
 const OWNER = 'owner';
@@ -34,6 +36,7 @@ function justification(modifier: Modifier) {
 
 beforeAll(() => {
   installVexflowReactNativeFallbacks();
+  Element.setTextMeasurementCanvas(measurementCanvasStub);
 });
 
 describe('applyNoteModifiers', () => {

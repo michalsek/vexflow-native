@@ -80,9 +80,6 @@ describe('installVexflowReactNativeFallbacks', () => {
     }));
 
     let installVexflowReactNativeFallbacks: () => void;
-    let testExports: {
-      originalFromCSSString: typeof originalFromCSSString;
-    };
     let Font: {
       fromCSSString: typeof originalFromCSSString;
     };
@@ -90,7 +87,6 @@ describe('installVexflowReactNativeFallbacks', () => {
     jest.isolateModules(() => {
       ({
         installVexflowReactNativeFallbacks,
-        __test__: testExports,
       } = require('../setupVexflowReactNative'));
       ({ Font } = require('vexflow'));
     });
@@ -98,8 +94,6 @@ describe('installVexflowReactNativeFallbacks', () => {
     installVexflowReactNativeFallbacks!();
 
     expect(Font!.fromCSSString).toBe(originalFromCSSString);
-    testExports!.originalFromCSSString('10pt Arial');
-    expect(originalFromCSSString).toHaveBeenCalledWith('10pt Arial');
   });
 });
 

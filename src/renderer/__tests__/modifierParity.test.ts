@@ -21,7 +21,7 @@ jest.mock('react-native', () => ({ Platform: { OS: 'web' } }));
 import { Articulation, Beam, Element, Font, Modifier, Ornament } from 'vexflow';
 import type { GraceNoteGroup, Note, StaveNote } from 'vexflow';
 
-import { __test__ as fontFallbacks } from '../../base/setupVexflowReactNative';
+import { parseCssFontShorthand } from '../../base/cssFontShorthand';
 import VexflowRecordingContext from '../../base/VexflowRecordingContext';
 import type {
   DurationValue,
@@ -290,16 +290,17 @@ function renderTestScore(): ScoreItemsLayout {
   );
 }
 
+const upstreamFromCSSString = Font.fromCSSString;
+
 beforeAll(() => {
   // Dot/Parenthesis.setNote parse the note font through Font.fromCSSString,
   // which needs a DOM; the 'web' Platform mock above skips the RN fallback.
-  Font.fromCSSString =
-    fontFallbacks.parseCssFontShorthand as typeof Font.fromCSSString;
+  Font.fromCSSString = parseCssFontShorthand as typeof Font.fromCSSString;
   Element.setTextMeasurementCanvas(measurementCanvasStub);
 });
 
 afterAll(() => {
-  Font.fromCSSString = fontFallbacks.originalFromCSSString;
+  Font.fromCSSString = upstreamFromCSSString;
 });
 
 beforeEach(() => {
