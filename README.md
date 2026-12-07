@@ -24,7 +24,7 @@ family names passed to `useFonts`.
 
 | Package                   | Version                       |
 | ------------------------- | ----------------------------- |
-| `react-native-skia`       | ≥ 3.0.0                       |
+| `react-native-skia`       | ≥ 3.8.0                       |
 | `react-native-reanimated` | ≥ 4.0.0                       |
 | `react-native-worklets`   | ≥ 0.7.0                       |
 | `react` / `react-native`  | React 19, React Native ≥ 0.78 |
@@ -40,10 +40,9 @@ family names passed to `useFonts`.
   wide-gamut Apple screens, sRGB elsewhere (always sRGB on Android). Colours
   are managed, so sRGB colours look the same either way; there is no
   `colorSpace` option.
-- Web: needs react-native-skia 3.4.4 or newer. Earlier 3.x releases throw from
-  `matchFamilyStyle` on `useFonts` providers. The web has no system fonts, so
-  score text (lyrics, annotations, text directions) draws with the built-in
-  Academico face unless `render.textFontFamily` names a provider family.
+- Web: there are no system fonts, so score text (lyrics, annotations, text
+  directions) draws with the built-in Academico face unless
+  `render.textFontFamily` names a provider family.
 
 With Expo, raise the Android minSdkVersion with `expo-build-properties`:
 

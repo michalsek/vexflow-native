@@ -6,20 +6,16 @@ import { ACADEMICO_WOFF2 } from './fonts/academico';
 // builtInTextTypeface as a remote-function reference on native, so the font
 // data never enters a worklet closure. Called only without system fonts (the
 // web), where worklets run on the JS thread.
-const decoded: Partial<
-  Record<keyof typeof ACADEMICO_WOFF2, SkTypeface | null>
-> = {};
+const decoded: Partial<Record<keyof typeof ACADEMICO_WOFF2, SkTypeface>> = {};
 
 /** The built-in Latin text face (Academico; bold from semibold up), decoded
  * on first use once per JS runtime. */
-export function builtInTextTypeface(weight: FontWeight): SkTypeface | null {
+export function builtInTextTypeface(weight: FontWeight): SkTypeface {
   const face = weight >= FontWeight.SemiBold ? 'bold' : 'regular';
 
-  if (decoded[face] === undefined) {
-    decoded[face] = Skia.Typeface.MakeFreeTypeFaceFromData(
-      Skia.Data.fromBase64(ACADEMICO_WOFF2[face])
-    );
-  }
+  decoded[face] ??= Skia.Typeface.MakeFromData(
+    Skia.Data.fromBase64(ACADEMICO_WOFF2[face])
+  );
 
   return decoded[face];
 }

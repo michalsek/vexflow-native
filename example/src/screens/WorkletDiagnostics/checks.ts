@@ -199,7 +199,8 @@ export async function runDiagnostics(options: {
       await delay(100);
       const image = await snapshot();
       const s = Math.floor((20 * image.width()) / 160);
-      const [r = NaN, g = 0, b = 0] = image.readPixels(s, s, PIXEL) ?? [];
+      const [r = NaN, g = 0, b = 0] =
+        (await image.readPixels(s, s, PIXEL)) ?? [];
       value = (r + g + b) / 3;
       image.dispose();
     }

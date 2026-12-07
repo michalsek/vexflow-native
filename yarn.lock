@@ -13090,45 +13090,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-skia-graphite-android@npm:154.3.0":
-  version: 154.3.0
-  resolution: "react-native-skia-graphite-android@npm:154.3.0"
-  checksum: 10c0/15da585f63d671952c9927061be980e1952aabde8d2fe80b4364c41b4a473c4267f26036931f234f6e870ae5a05bddb8b01265994942dce22810222c036523cb
-  languageName: node
-  linkType: hard
-
-"react-native-skia-graphite-apple-ios@npm:154.3.0":
-  version: 154.3.0
-  resolution: "react-native-skia-graphite-apple-ios@npm:154.3.0"
-  checksum: 10c0/23a3571ac839891c93db69094386651dc88b4169431440ab46f16e1f326cbf3e82e2935f76f27e9d3d3ee1e9a9eae2cb62c9b59b29a98502343b3f29d0c26f6e
-  languageName: node
-  linkType: hard
-
-"react-native-skia-graphite-apple-macos@npm:154.3.0":
-  version: 154.3.0
-  resolution: "react-native-skia-graphite-apple-macos@npm:154.3.0"
-  checksum: 10c0/cf0a1d67b51206eab5653e0e49beabb09cc3cac8e565de259067a315bf5137f94d213c132d7b9183c1505c63c5d092f7a88e4b2ea364c48dbd6495dcaaa992d0
-  languageName: node
-  linkType: hard
-
-"react-native-skia-graphite-apple-tvos@npm:154.3.0":
-  version: 154.3.0
-  resolution: "react-native-skia-graphite-apple-tvos@npm:154.3.0"
-  checksum: 10c0/3c564eef1d944251986ace3318305ae8d380fe4b29486d11b2c83e648dd77047f0dc614ce50f9645dba8cbcdb040ec5f60fd57b0c2bb769ab43915d4d759e8f8
-  languageName: node
-  linkType: hard
-
-"react-native-skia@npm:3.6.3":
-  version: 3.6.3
-  resolution: "react-native-skia@npm:3.6.3"
+"react-native-skia@npm:3.14.0":
+  version: 3.14.0
+  resolution: "react-native-skia@npm:3.14.0"
   dependencies:
     canvaskit-wasm: "npm:0.41.1"
-    react-native-skia-graphite-android: "npm:154.3.0"
-    react-native-skia-graphite-apple-ios: "npm:154.3.0"
-    react-native-skia-graphite-apple-macos: "npm:154.3.0"
-    react-native-skia-graphite-apple-tvos: "npm:154.3.0"
-    react-native-webgpu-dawn: "npm:154.3.0"
-    react-reconciler: "npm:0.31.0"
+    react-reconciler: "npm:0.33.0"
   peerDependencies:
     react: ">=19.0"
     react-native: ">=0.79"
@@ -13143,7 +13110,7 @@ __metadata:
       optional: true
   bin:
     setup-skia-web: scripts/setup-canvaskit.js
-  checksum: 10c0/a6afdf8e4f493c1fe81ce4f11d877751b03a331749be454b91a708d05522fc10281d7904ae2cc554c7a7487c2658221368eddc034990387d74cf6fc25138ee33
+  checksum: 10c0/76ff888da0318a8d61c59028fd3e1a397b3ce8dd0f82109ecf676812fc02349518ca78b0a5906efca63d2d3dc91b031962a98101e3fb18853e0ccb46d0deae67
   languageName: node
   linkType: hard
 
@@ -13163,13 +13130,6 @@ __metadata:
     react: ^18.0.0 || ^19.0.0
     react-dom: ^18.0.0 || ^19.0.0
   checksum: 10c0/8c184fef0045c25deff765c8e80963454a5dffd8e389a9e11cf2fec9e769ff0f82c3d56d082b1897a7ded8374d9ae8a49dac7f09377a104f1995a5ddea645095
-  languageName: node
-  linkType: hard
-
-"react-native-webgpu-dawn@npm:154.3.0":
-  version: 154.3.0
-  resolution: "react-native-webgpu-dawn@npm:154.3.0"
-  checksum: 10c0/6b32956aaa42c8e201445c6b5c736ca90270e42dac3e1ee6af69552fb17951f6c3931bce038b94f563bec712e4b622a6e53881ce40ddcda0eeec81850b8f18f2
   languageName: node
   linkType: hard
 
@@ -13249,14 +13209,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-reconciler@npm:0.31.0":
-  version: 0.31.0
-  resolution: "react-reconciler@npm:0.31.0"
+"react-reconciler@npm:0.33.0":
+  version: 0.33.0
+  resolution: "react-reconciler@npm:0.33.0"
   dependencies:
-    scheduler: "npm:^0.25.0"
+    scheduler: "npm:^0.27.0"
   peerDependencies:
-    react: ^19.0.0
-  checksum: 10c0/97920e1866c7206e200c3920c133c2e85f62a3c54fd9bc4b83c10c558d83d98eb378caab4fe37498e0cc1b1b2665d898627f2ae2537b29c8ab295ec8abc0c580
+    react: ^19.2.0
+  checksum: 10c0/3f7b27ea8d0ff4c8bf0e402a285e1af9b7d0e6f4c1a70a28f4384938bc1130bc82a90a31df0b79ef5e380e2e55e2598bd90b4dbf802b1203d735ba0355817d3a
   languageName: node
   linkType: hard
 
@@ -13693,13 +13653,6 @@ __metadata:
   version: 0.27.0
   resolution: "scheduler@npm:0.27.0"
   checksum: 10c0/4f03048cb05a3c8fddc45813052251eca00688f413a3cee236d984a161da28db28ba71bd11e7a3dd02f7af84ab28d39fb311431d3b3772fed557945beb00c452
-  languageName: node
-  linkType: hard
-
-"scheduler@npm:^0.25.0":
-  version: 0.25.0
-  resolution: "scheduler@npm:0.25.0"
-  checksum: 10c0/a4bb1da406b613ce72c1299db43759526058fdcc413999c3c3e0db8956df7633acf395cb20eb2303b6a65d658d66b6585d344460abaee8080b4aa931f10eaafe
   languageName: node
   linkType: hard
 
@@ -15054,7 +15007,7 @@ __metadata:
     react-native-reanimated: "npm:4.5.1"
     react-native-safe-area-context: "npm:~5.7.0"
     react-native-screens: "npm:~4.26.0"
-    react-native-skia: "npm:3.6.3"
+    react-native-skia: "npm:3.14.0"
     react-native-web: "npm:~0.21.0"
     react-native-worklets: "npm:0.10.1"
     react-test-renderer: "npm:19.2.3"
@@ -15090,7 +15043,7 @@ __metadata:
     react-native-builder-bob: "npm:^0.40.18"
     react-native-gesture-handler: "npm:~2.32.0"
     react-native-reanimated: "npm:4.5.1"
-    react-native-skia: "npm:3.6.3"
+    react-native-skia: "npm:3.14.0"
     react-native-worklets: "npm:0.10.1"
     release-it: "npm:^19.0.4"
     typedoc: "npm:0.28.20"
