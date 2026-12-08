@@ -98,7 +98,7 @@ export const Skia = {
     MakeDash: jest.fn(() => host<RNSkia.SkPathEffect>('PathEffect')),
   },
   PictureRecorder: jest.fn(() => pictureRecorder),
-  Typeface: { MakeFreeTypeFaceFromData: jest.fn() },
+  Typeface: { MakeFromData: jest.fn() },
   RRectXY: jest.fn((rect: unknown, rx: number, ry: number) => ({
     rect,
     rx,

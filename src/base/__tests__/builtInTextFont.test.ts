@@ -7,7 +7,7 @@ it('decodes the regular face below semibold and the bold face from semibold up, 
   Skia.Data.fromBase64.mockImplementation((base64) => ({
     face: base64 === ACADEMICO_WOFF2.bold ? 'bold' : 'regular',
   }));
-  Skia.Typeface.MakeFreeTypeFaceFromData.mockImplementation((data) => data);
+  Skia.Typeface.MakeFromData.mockImplementation((data) => data);
 
   expect(
     [
@@ -22,5 +22,5 @@ it('decodes the regular face below semibold and the bold face from semibold up, 
     { face: 'bold' },
     { face: 'bold' },
   ]);
-  expect(Skia.Typeface.MakeFreeTypeFaceFromData).toHaveBeenCalledTimes(2);
+  expect(Skia.Typeface.MakeFromData).toHaveBeenCalledTimes(2);
 });
