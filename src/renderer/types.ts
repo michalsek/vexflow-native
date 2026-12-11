@@ -46,6 +46,8 @@ export interface ScoreScrollGeometry {
   viewportSize: RendererSize;
   contentSize: RendererSize;
   maxScroll: number;
+  /** The `contentInsetEnd` that `maxScroll` counts. */
+  contentInsetEnd: number;
 }
 
 /** Where a voice item sits when its VexFlow note is built. */
@@ -106,6 +108,13 @@ export interface ScoreRendererProps extends ScoreItemHooks {
    * content. Must be the same SharedValue for the component's lifetime.
    */
   scrollOffset?: SharedValue<number>;
+  /**
+   * View-space points of empty room past the end of the content along the
+   * scroll axis (under a vertical score, after a horizontal one), so its end
+   * can scroll clear of something drawn over the renderer. Counts in
+   * `maxScroll`; changing it never re-measures or re-records. Default 0.
+   */
+  contentInsetEnd?: number;
   /**
    * Playhead overlay position in {@link ScoreItemsLayout} view-space
    * coordinates (scroll offset 0); `null` hides the overlay. Drivable from
