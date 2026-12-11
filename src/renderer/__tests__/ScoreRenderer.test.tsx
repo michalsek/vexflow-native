@@ -1035,8 +1035,9 @@ describe('ScoreRenderer controlled scroll and scroll geometry', () => {
       itemsLayout: makeItemsLayoutFixture(),
     });
     const onScrollGeometry = jest.fn();
-    const render = () =>
+    const render = (contentInsetEnd?: number) =>
       module.ScoreRenderer({
+        contentInsetEnd,
         defaultFont: 'Bravura',
         fontManager,
         onScrollGeometry,
@@ -1059,11 +1060,23 @@ describe('ScoreRenderer controlled scroll and scroll geometry', () => {
       viewportSize: { width: 393, height: 116 },
       contentSize: { width: 900, height: 116 },
       maxScroll: 900 - 393,
+      contentInsetEnd: 0,
     });
 
     // Unchanged geometry does not re-fire.
     render();
     expect(onScrollGeometry).toHaveBeenCalledTimes(1);
+
+    // The end inset scrolls past the content without changing its size.
+    render(50);
+    expect(onScrollGeometry).toHaveBeenCalledTimes(2);
+    expect(onScrollGeometry).toHaveBeenLastCalledWith({
+      axis: 'horizontal',
+      viewportSize: { width: 393, height: 116 },
+      contentSize: { width: 900, height: 116 },
+      maxScroll: 900 + 50 - 393,
+      contentInsetEnd: 50,
+    });
   });
 });
 

@@ -46,6 +46,7 @@ const ScoreRenderer: React.FC<ScoreRendererProps> = ({
   scrollEnabled = true,
   showScrollbars = true,
   scrollOffset: externalScrollOffset,
+  contentInsetEnd = 0,
   playhead,
   playheadStyle,
   onScrollGeometry,
@@ -136,8 +137,25 @@ const ScoreRenderer: React.FC<ScoreRendererProps> = ({
     onItemsLayoutRef.current?.(itemsLayout);
   }, [itemsLayout, hasViewportSize]);
 
+  /** The view-space extent the score scrolls over: the content, then `contentInsetEnd`. */
+  const scrollContentSize = useMemo(
+    () =>
+      contentInsetEnd === 0
+        ? viewContentSize
+        : getScrollAxis(effectiveRendererType) === 'horizontal'
+        ? {
+            width: viewContentSize.width + contentInsetEnd,
+            height: viewContentSize.height,
+          }
+        : {
+            width: viewContentSize.width,
+            height: viewContentSize.height + contentInsetEnd,
+          },
+    [contentInsetEnd, effectiveRendererType, viewContentSize]
+  );
+
   const scrollState = useScoreScroll({
-    contentSize: viewContentSize,
+    contentSize: scrollContentSize,
     externalScrollOffset,
     rendererType: effectiveRendererType,
     scrollEnabled,
@@ -145,7 +163,7 @@ const ScoreRenderer: React.FC<ScoreRendererProps> = ({
   });
 
   const hasScrollableOverflow =
-    getMaxScroll(effectiveRendererType, viewportSize, viewContentSize) > 0;
+    getMaxScroll(effectiveRendererType, viewportSize, scrollContentSize) > 0;
 
   const onScrollGeometryRef = useRef(onScrollGeometry);
 
@@ -165,10 +183,18 @@ const ScoreRenderer: React.FC<ScoreRendererProps> = ({
       maxScroll: getMaxScroll(
         effectiveRendererType,
         viewportSize,
-        viewContentSize
+        scrollContentSize
       ),
+      contentInsetEnd,
     });
-  }, [effectiveRendererType, hasViewportSize, viewContentSize, viewportSize]);
+  }, [
+    contentInsetEnd,
+    effectiveRendererType,
+    hasViewportSize,
+    scrollContentSize,
+    viewContentSize,
+    viewportSize,
+  ]);
 
   const resolvedPlayheadStyle = useMemo(
     () => resolvePlayheadStyle(playheadStyle, resolvedColorScheme.foreground),
@@ -235,7 +261,7 @@ const ScoreRenderer: React.FC<ScoreRendererProps> = ({
         scrollOffset.value,
         effectiveRendererType,
         { width: viewportSize.width, height: viewportSize.height },
-        viewContentSize,
+        scrollContentSize,
         scale
       );
     },
@@ -244,7 +270,7 @@ const ScoreRenderer: React.FC<ScoreRendererProps> = ({
         effectiveRendererType,
         scale,
         scrollOffset,
-        viewContentSize,
+        scrollContentSize,
         viewportSize.height,
         viewportSize.width,
       ],

@@ -63,8 +63,14 @@ overrides driven from the UI thread.
 - `playheadStyle`: `color` (default: color scheme foreground), `width`
   (default 2), `borderRadius` (default half the width), `opacity`
   (default 0.9).
+- `contentInsetEnd`: view-space points of empty room past the end of the
+  content along the scroll axis (below a vertical score, after a horizontal
+  one), so the end can scroll clear of something drawn over the renderer,
+  such as a toolbar or a sheet. It counts in `maxScroll` and the scrollbars;
+  changing it never re-measures or re-records. Default 0.
 - `onScrollGeometry`: fired when the scroll envelope changes — `axis`,
-  `viewportSize`, `contentSize`, `maxScroll` (0 when the content fits).
+  `viewportSize`, `contentSize` (without the inset), `maxScroll` (0 when the
+  content and inset fit) and `contentInsetEnd`.
 - `onItemsLayout`: fired after each recording pass, see
   [Layout contract](#layout-contract).
 - `onReady`: fired once per mount, when the score picture has been recorded
