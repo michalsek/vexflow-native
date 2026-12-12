@@ -165,7 +165,8 @@ wider than the room after the first. Such a measure's entries carry
 `noteSpacingScale` (the compression factor, below 1); re-engrave at a smaller
 `render.scale` when crowding is unwanted. A rest that is the only visible item of a
 staff's measure (hidden and spacer rests aside) is centred in the bar, as a
-measure rest.
+measure rest; the measure is at least wide enough to leave one staff space,
+times `minIntrinsicSizeMultiplier`, each side of the rest glyph.
 
 Item entry (`ScoreItemLayout`):
 
