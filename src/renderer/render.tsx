@@ -23,6 +23,7 @@ import {
 import { indexAttachmentsByOwner, makeVFVoice } from './scoreParsing';
 import { itemLayoutOf } from './itemLayout';
 import { placeLyrics } from './lyrics';
+import { findMeasureRest } from './measureRest';
 import { hasNoteHeads } from './noteModifiers';
 import { applyFixedNoteSpacing, squeezeNoteSpacing } from './noteSpacing';
 import { applyStaffLines, visibleLineYs } from './stave';
@@ -164,7 +165,7 @@ function renderMeasure(
       }));
       const vfVoices = voiceArtifacts.map(({ vfVoice }) => vfVoice);
 
-      centreMeasureRest(voiceArtifacts);
+      findMeasureRest(voiceArtifacts)?.setCenterAlignment(true);
       formatter.joinVoices(vfVoices);
 
       return {
@@ -287,26 +288,6 @@ function renderMeasure(
     renderedStaves,
     noteSpacingScale
   );
-}
-
-/**
- * A staff measure whose only visible item is a rest holds a measure rest,
- * engraved centred in the bar. Hidden and spacer rests don't count.
- */
-function centreMeasureRest(
-  voiceArtifacts: Array<{ items: VoiceItem[]; notes: VFVoiceNote[] }>
-) {
-  const visible = voiceArtifacts.flatMap(({ items, notes }) =>
-    items.flatMap((item, index) =>
-      item.type !== 'rest' || (item.kind ?? 'visible') === 'visible'
-        ? [{ item, note: notes[index]! }]
-        : []
-    )
-  );
-
-  if (visible.length === 1 && visible[0]!.item.type === 'rest') {
-    visible[0]!.note.setCenterAlignment(true);
-  }
 }
 
 /**

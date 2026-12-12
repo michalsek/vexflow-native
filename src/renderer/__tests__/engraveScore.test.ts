@@ -397,4 +397,60 @@ describe('engraveScore', () => {
     // spacer voice's last tick moves the rest by half a spacer.
     expect(offCentre < 5).toBe(centred);
   });
+
+  it.each<{ lastSystemFill: 'justify' | 'natural'; measureIndex: number }>([
+    { lastSystemFill: 'natural', measureIndex: 1 },
+    { lastSystemFill: 'natural', measureIndex: 3 },
+    { lastSystemFill: 'justify', measureIndex: 1 },
+    { lastSystemFill: 'justify', measureIndex: 3 },
+  ])(
+    'a measure rest keeps a staff space to its barlines (lastSystemFill $lastSystemFill, measure $measureIndex)',
+    ({ lastSystemFill, measureIndex }) => {
+      const restOnly = (index: number) => index % 2 === 1;
+      const { itemsLayout } = engraveScore({
+        score: {
+          id: 'measure-rest-score',
+          defaults: { meter: { beats: 4, beatUnit: 4 } },
+          staves: [
+            {
+              id: 'staff-1',
+              order: 0,
+              defaultClef: 'percussion',
+              measures: Array.from({ length: 4 }, (_, index) => ({
+                id: `measure-${index}`,
+                number: index + 1,
+                ...(index === 3 && {
+                  rightModifiers: { endBarline: 'end' },
+                }),
+                voices: [
+                  {
+                    id: `voice-${index}`,
+                    index: 0,
+                    items: restOnly(index)
+                      ? [item(`r${index}`, 'rest', 'w')]
+                      : ['a', 'b', 'c', 'd'].map((id) =>
+                          item(`${id}${index}`, 'note', 'q')
+                        ),
+                  },
+                ],
+              })),
+            },
+          ],
+        },
+        defaultFont: 'Bravura',
+        fontManager: fakeFontProvider as never,
+        options: { spacing: { lastSystemFill } },
+        width: 400,
+      });
+      const measure = itemsLayout.measures[measureIndex]!;
+      const rest = itemsLayout.items[`r${measureIndex}`]!;
+      // A final barline's ink reaches 5 in from the stave's right edge.
+      const barlineInk = measureIndex === 3 ? 5 : 0;
+
+      expect(rest.x - measure.x).toBeGreaterThanOrEqual(10);
+      expect(
+        measure.x + measure.width - barlineInk - (rest.x + rest.width)
+      ).toBeGreaterThanOrEqual(10);
+    }
+  );
 });

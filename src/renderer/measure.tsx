@@ -20,6 +20,7 @@ import {
   resolveMeasureModifiers,
 } from './measureModifiers';
 import { mergeNoteBounds, mergeY } from './measureBounds';
+import { findMeasureRest, measureRestMinWidth } from './measureRest';
 import { applyStaffLines } from './stave';
 import { firstTempoDirection, reserveTempoMark } from './tempoMark';
 import type { ScoreItemHooks, ScoreOptions } from './types';
@@ -156,11 +157,31 @@ export function measureScore(
         const leftModifierWidth = measureLeftModifierWidth(
           staffMeasurementContexts
         );
-        const intrinsicNoteWidth =
-          (allVoices.length > 0
-            ? formatter.preCalculateMinTotalWidth(allVoices) *
-              Math.max(1, minIntrinsicSizeMultiplier)
-            : 0) + leftModifierWidth;
+        const multiplier = Math.max(1, minIntrinsicSizeMultiplier);
+        const noteWidth =
+          allVoices.length > 0
+            ? formatter.preCalculateMinTotalWidth(allVoices) * multiplier
+            : 0;
+        // A measure rest's content is one glyph, narrower than the note
+        // padding the stave adds around it.
+        const intrinsicNoteWidth = Math.max(
+          noteWidth + leftModifierWidth,
+          measureRestMinWidth(
+            staffMeasurementContexts.map(
+              ({ measure, modifiers, resolvedState, voiceArtifacts }) => ({
+                measureRest: findMeasureRest(
+                  voiceArtifacts.map(({ notes }, voiceIndex) => ({
+                    items: measure.voices[voiceIndex]?.items ?? [],
+                    notes,
+                  }))
+                ),
+                modifiers,
+                resolvedState,
+              })
+            ),
+            multiplier
+          )
+        );
         // The first measure already shows the system-start modifiers.
         const systemStartModifierWidth =
           clefOnEachSystem &&
