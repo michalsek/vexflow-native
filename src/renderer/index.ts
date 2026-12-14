@@ -1,4 +1,4 @@
-export { default as ScoreRenderer } from './ScoreRenderer';
+export { default as ScoreRenderer, ScoreOverlayPicture } from './ScoreRenderer';
 export {
   engraveScore,
   type EngraveScoreParams,

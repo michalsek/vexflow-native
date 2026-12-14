@@ -401,6 +401,15 @@ describe('ScoreRenderer picture cache helpers', () => {
     expect(overlay?.props.itemStyleOverrides).toBe(itemStyleOverrides);
   });
 
+  it('exports the same overlay that ScoreRenderer mounts', () => {
+    const module = loadScoreRendererModule();
+    const { ScoreOverlayPicture } =
+      jest.requireActual<typeof import('..')>('..');
+    const overlay = renderToMountedOverlay(module, { value: {} });
+
+    expect(overlay.type).toBe(ScoreOverlayPicture);
+  });
+
   it('re-records only the overridden groups on override writes', () => {
     const module = loadScoreRendererModule();
     const cmdA = { type: 'fillPath', groupId: 'item-1' };

@@ -148,6 +148,35 @@ Result:
   overlap when `systemGap` is smaller than what sticks out of a system.
 - `itemsLayout`: the value `onItemsLayout` receives, in view space.
 
+### Highlighting items on a custom canvas
+
+`ScoreOverlayPicture` draws the same item highlights as `ScoreRenderer`.
+Render it above the base picture with the same Skia transform and clip.
+Use the content size and commands from the same engraving and the fonts
+you passed to `engraveScore`.
+
+```tsx
+import { useMemo } from 'react';
+import { buildVexflowGroupIndex } from 'vexflow-native';
+import { ScoreOverlayPicture } from 'vexflow-native/renderer';
+
+// Inside your component, index the commands once per engraving.
+const groupIndex = useMemo(() => buildVexflowGroupIndex(commands), [commands]);
+
+<ScoreOverlayPicture
+  contentSize={contentSize}
+  defaultFont="Bravura"
+  fontManager={fontManager}
+  groupIndex={groupIndex}
+  itemStyleOverrides={itemStyleOverrides}
+  scoreId={score.id}
+/>;
+```
+
+Update the `itemStyleOverrides` shared value to highlight items by ID.
+Set its value to `{}` to clear the highlights. The overlay repaints only
+the affected groups over the base picture, so use opaque colors for recoloring.
+
 ## Layout contract
 
 `onItemsLayout` receives a `ScoreItemsLayout`: `items` keyed by item id,
